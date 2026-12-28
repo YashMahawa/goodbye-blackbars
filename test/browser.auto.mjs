@@ -17,6 +17,11 @@ run("auto", [
     await at(6.45, 7.5); assert.ok((await T.style(p)).scale < 1.01, "should open up right after the full frame returns");
     await at(9.6, 11.5); assert.ok((await T.style(p)).scale > 1.3, "second time should be quick");
   }],
+  ["a solid logo on black is not zoomed", async (T) => {
+    const p = await T.open("/logo"); let most = 1; // film for 2 s, then a logo for 4 s
+    for (const end = Date.now() + 7000; Date.now() < end; await sleep(100)) most = Math.max(most, (await T.style(p)).scale);
+    assert.ok(most < 1.4, `zoomed to ${most}`); assert.ok(most > 1.3, "the film itself is cropped");
+  }],
   ["page backgrounds are left alone", async (T) => { const p = await T.open("/background"); await sleep(1500); assert.equal((await T.style(p)).all, ""); }],
   ["fullscreen only", async (T) => {
     await T.settings({ fullscreenOnly: true });

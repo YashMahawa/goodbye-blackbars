@@ -36,7 +36,7 @@ The yellow frame in the popup shows the part of the video you see. Drag it to lo
 
 It isn't in the Chrome Web Store yet. Installing it by hand takes a minute:
 
-1. Download `goodbye-blackbars-chrome-1.1.0.zip` from the [latest release](https://github.com/YashMahawa/goodbye-blackbars/releases/latest) and unzip it into a folder you'll keep.
+1. Download `goodbye-blackbars-chrome-1.1.1.zip` from the [latest release](https://github.com/YashMahawa/goodbye-blackbars/releases/latest) and unzip it into a folder you'll keep.
 2. Open `chrome://extensions` and turn on **Developer mode** (top right).
 3. Click **Load unpacked** and choose the unzipped folder.
 4. Click the puzzle icon in the toolbar and pin **Goodbye Blackbars**.
@@ -47,7 +47,7 @@ Tabs that are already open work straight away. Needs Chrome 116 or newer. Edge, 
 
 It isn't on Firefox Add-ons yet. Firefox only keeps add-ons that Mozilla has signed, so until then you can try it for one session:
 
-1. Download `goodbye-blackbars-firefox-1.1.0.zip` from the [latest release](https://github.com/YashMahawa/goodbye-blackbars/releases/latest).
+1. Download `goodbye-blackbars-firefox-1.1.1.zip` from the [latest release](https://github.com/YashMahawa/goodbye-blackbars/releases/latest).
 2. Open `about:debugging#/runtime/this-firefox` and click **Load Temporary Add-on**.
 3. Choose the zip file. Firefox removes it again when you close the browser.
 
@@ -92,6 +92,10 @@ Filling a 16:9 screen with a wider film means the far left and right edges go of
 ### Will it zoom in on vertical videos?
 
 No. Auto-crop stops at 175% zoom, so vertical and square videos stay whole on a normal screen. You can change the limit.
+
+### What about logos and titles on a black screen?
+
+Auto-crop leaves them alone. Text and small logos aren't mistaken for a picture. If something has black on all four sides, auto-crop waits six seconds before it zooms in, and by then a studio logo is gone. To crop a video like that right away, press <kbd>Alt</kbd>+<kbd>C</kbd>.
 
 ### What about subtitles?
 

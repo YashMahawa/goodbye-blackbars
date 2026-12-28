@@ -207,7 +207,8 @@
       this.nextShot = now + (this.shots < 12 ? 1200 : 8000);
       const found = await this.shoot();
       if (!found || this.view || !this.autoAllowed()) return;
-      if (found.sure && found.even && found.state !== "dark") {
+      // A logo in the middle looks boxed too, and a wrong crop would stay.
+      if (found.sure && found.even && found.state !== "dark" && !GBB.isBoxed(found.crop)) {
         if (this.lastShot && GBB.sameCrop(this.lastShot, found.crop)) {
           this.auto.crop = found.crop;
           this.follow();

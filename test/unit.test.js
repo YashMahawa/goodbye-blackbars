@@ -151,3 +151,19 @@ test("Firefox manifest: background as scripts, nothing Chrome-only", async () =>
   assert.equal(m.minimum_chrome_version, undefined);
   assert.deepEqual(m.browser_specific_settings.gecko.data_collection_permissions.required, ["none"]);
 });
+
+test("logos and title cards on black are not zoomed", () => {
+  const box = (w, h) => (x, y) => (Math.abs(x - 0.5) < w / 2 && Math.abs(y - 0.5) < h / 2 ? 210 + noise(20) : 2 + noise(4));
+  for (const [w, h] of [[0.3, 0.3], [0.4, 0.45], [0.65, 0.65], [0.8, 0.6]]) {
+    const auto = new GBB.AutoCrop(), found = GBB.detect(...frame(box(w, h)));
+    for (let now = 0; now < 5000; now += 150) auto.feed(found, false, now);
+    assert.equal(auto.crop, null, `${w} x ${h}`);
+  }
+});
+
+test("a small video in a black frame is cropped after a while", () => {
+  const auto = new GBB.AutoCrop();
+  const found = GBB.detect(...frame((x, y) => (Math.abs(x - 0.5) < 0.38 && Math.abs(y - 0.5) < 0.38 ? 120 + noise(60) : 2 + noise(4))));
+  for (let now = 0; now < 7000; now += 150) auto.feed(found, false, now);
+  assert.ok(Math.abs(auto.crop.t - 0.12) < 0.01 && Math.abs(auto.crop.l - 0.12) < 0.01);
+});

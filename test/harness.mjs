@@ -25,6 +25,7 @@ const pages = (port, other) => ({
   "/pillarbox": page(FILL, `<div class=p>${V("pillarbox")}</div>`),
   "/full": page(FILL, `<div class=p>${V("full")}</div>`),
   "/shifting": page(FILL, `<div class=p>${V("shifting")}</div>`),
+  "/logo": page(FILL, `<div class=p>${V("logo")}</div>`),
   "/controls": page(FILL, `<div class=p>${V("letterbox", "muted autoplay controls")}</div>`),
   // centred with the site's own transform, in a player that hides overflow
   "/transform": page(".p{overflow:hidden}.p video{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:100%}", `<div class=p>${V("letterbox")}</div>`),

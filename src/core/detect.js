@@ -147,11 +147,17 @@
   GBB.sameCrop = (a, b, tolerance = 0.012) => !!a && !!b &&
     ["t", "r", "b", "l"].every((k) => Math.abs(a[k] - b[k]) <= tolerance);
 
+  // Black on all four sides: a small video in a black frame, or a studio logo
+  // or title card in the middle of the screen. One frame cannot tell which.
+  GBB.isBoxed = (c) => Math.min(c.t, c.r, c.b, c.l) > 0;
+  const tooSmall = (c) => 1 - c.t - c.b < 0.5 || 1 - c.l - c.r < 0.5;
+
   // Decides over time when to change the crop. Slow to crop in, fast to open up.
   GBB.AutoCrop = class {
     constructor(limits = {}) {
       this.minHits = limits.minHits || 4;
       this.minTime = limits.minTime ?? 450;
+      this.boxedTime = limits.boxedTime ?? 6000; // logos are gone by then
       this.known = [];
       this.reset();
     }
@@ -164,10 +170,11 @@
     // Feed one detection. Returns true when this.crop changed.
     feed(found, hidesPicture, now) {
       const current = this.crop;
-      const usable = found.sure && found.even && found.state !== "dark";
+      const boxed = GBB.isBoxed(found.crop);
+      const usable = found.sure && found.even && found.state !== "dark" && !(boxed && tooSmall(found.crop));
       if (current && hidesPicture) {
         // The new shape if we can see it, else the whole frame. Never keep hiding picture.
-        const opened = usable ? found.crop : { t: 0, r: 0, b: 0, l: 0 };
+        const opened = usable && !boxed ? found.crop : { t: 0, r: 0, b: 0, l: 0 };
         this.crop = opened;
         this.next = null;
         return !GBB.sameCrop(current, opened);
@@ -184,7 +191,7 @@
       this.next.last = now;
       const known = this.isKnown(found.crop);
       const enough = known ? this.next.hits >= 2
-        : this.next.hits >= this.minHits && now - this.next.first >= this.minTime;
+        : this.next.hits >= this.minHits && now - this.next.first >= (boxed ? this.boxedTime : this.minTime);
       if (!enough) return false;
       this.crop = this.next.crop;
       this.next = null;
