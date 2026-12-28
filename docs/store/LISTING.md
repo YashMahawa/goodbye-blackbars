@@ -4,9 +4,9 @@ Text and pictures for Firefox Add-ons and the Chrome Web Store. `npm run package
 
 ## Both stores
 
-**Name:** Goodbye Blackbars: Crop and Zoom Any Video
+**Name:** Goodbye Blackbars: Black Bar Remover & Auto-Crop
 
-**Summary:** Live auto-crop for black bars: it finds them while you watch, fills your screen, and opens up again when the full picture returns. Plus one-click crop and free zoom, on YouTube and other sites. Free and open source.
+**Summary:** Black bar remover for YouTube and other video sites. Live auto-crop finds black bars while you watch, fills your screen and follows scene by scene. Plus one-click crop and zoom for widescreen and ultrawide (21:9) monitors. Free and open source.
 
 (Chrome takes its summary from `manifest.json`, which has a 132 character limit.)
 
@@ -16,7 +16,7 @@ Black bars, gone while you watch.
 
 Goodbye Blackbars has live auto-crop. It watches for black bars as the video plays and zooms in so the picture fills your screen. Some films switch between full frame and black bars from scene to scene. The crop follows by itself: in when the bars appear, out when they go. You don't have to press anything.
 
-It works on YouTube and other sites that play video in the browser.
+Use it to remove black bars on YouTube and other video sites, make widescreen films fit your screen, or fill an ultrawide 21:9 monitor. It handles bars at the top and bottom (letterbox) and at the sides (pillarbox), whatever the aspect ratio.
 
 You can also take over at any time:
 
