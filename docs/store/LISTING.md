@@ -6,25 +6,31 @@ Text and pictures for Firefox Add-ons and the Chrome Web Store. `npm run package
 
 **Name:** Goodbye Blackbars: Crop and Zoom Any Video
 
-**Summary:** Remove black bars from any video. One-click crop, live auto-crop and free zoom on every site. Free and open source.
+**Summary:** Live auto-crop for black bars: it finds them while you watch, fills your screen, and opens up again when the full picture returns. Plus one-click crop and free zoom, on YouTube and other sites. Free and open source.
+
+(Chrome takes its summary from `manifest.json`, which has a 132 character limit.)
 
 **Description:**
 
-Goodbye Blackbars crops the black bars out of videos so the picture fills your screen. It works on YouTube and other sites that play video in the browser.
+Black bars, gone while you watch.
 
-What it does:
+Goodbye Blackbars has live auto-crop. It watches for black bars as the video plays and zooms in so the picture fills your screen. Some films switch between full frame and black bars from scene to scene. The crop follows by itself: in when the bars appear, out when they go. You don't have to press anything.
 
-- Auto-crop. Finds black bars while the video plays and zooms in to fill the screen. When a film switches between full frame and letterbox, the crop follows.
+It works on YouTube and other sites that play video in the browser.
+
+You can also take over at any time:
+
 - One-click crop. Press Alt+C or the button. Press again to see the original.
 - Zoom by any amount. Hold Alt and scroll over the video. Hold Alt and drag to move around.
 - Picture shapes. Pick 2.39:1, 2.20:1, 2:1, 1.85:1 or 4:3 for videos where the bars can't be detected.
 - Buttons in fullscreen. They appear when you move the mouse.
 - Your own shortcuts. Change every key in settings.
 - Ultrawide mode. Removes the bars without cutting anything off the sides.
+- Your choice. Turn auto-crop off, use it only in fullscreen, or switch the extension off for a site.
 
 Good to know:
 
-- Streaming services encrypt their video. There, the extension looks for bars in a picture of the visible tab instead. On some computers that picture is black, and then you can still zoom or pick a shape by hand.
+- Streaming services encrypt their video. There, auto-crop finds the bars once per video, from a picture of the visible tab, and doesn't follow them from scene to scene. On some computers that picture is black, and then you can still zoom or pick a shape by hand.
 - Filling the screen with a wider film moves its far left and right edges off screen. Choose "Keep whole picture" in settings if you'd rather see everything.
 
 Free, with no account, no ads and no tracking. Everything happens on your computer and nothing is sent anywhere.
