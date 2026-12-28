@@ -189,7 +189,10 @@ export async function startFirefox({ root, early, prefs }) {
     close: async () => { await Promise.race([browser.close().catch(() => {}), sleep(3000)]);
       m.end();
       await Promise.race([ended, sleep(5000)]);
-      for (const f of [folder, profile]) fs.rmSync(f, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+      for (const f of [folder, profile]) {
+        // Windows can hold on to these for a while. They are in the temp folder, so leaving one is fine.
+        try { fs.rmSync(f, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }); } catch { /* in use */ }
+      }
     },
   };
 }
