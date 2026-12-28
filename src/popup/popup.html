@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Goodbye Blackbars</title>
+  <link rel="stylesheet" href="../ui.css">
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <header>
+    <img src="../../icons/icon.svg" width="26" height="26" alt="">
+    <h1>Goodbye Blackbars</h1>
+    <button class="icon-button" id="settings" aria-label="Settings and shortcuts" title="Settings and shortcuts">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg>
+    </button>
+  </header>
+
+  <main id="empty" hidden>
+    <div class="blank" aria-hidden="true"><i></i></div>
+    <h2 id="empty-title"></h2>
+    <p id="empty-text"></p>
+  </main>
+
+  <main id="controls" hidden>
+    <div id="finder" tabindex="0" role="application" aria-label="Visible part of the video. Use the arrow keys to move it.">
+      <div id="frame"><img id="thumb" alt=""><div id="window"></div></div>
+    </div>
+    <div class="zoom">
+      <button class="icon-button" id="out" aria-label="Zoom out"><svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 12h14"/></svg></button>
+      <input type="range" id="zoom" min="100" max="400" step="1" aria-label="Zoom">
+      <button class="icon-button" id="in" aria-label="Zoom in"><svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 12h14M12 5v14"/></svg></button>
+      <output id="percent" for="zoom"></output>
+    </div>
+    <button id="crop"><span></span><small></small></button>
+    <label class="row">
+      <span><b>Auto-crop</b><small id="auto-note"></small></span>
+      <input type="checkbox" class="switch" id="auto">
+    </label>
+    <p id="notice" hidden></p>
+    <section>
+      <h2>Picture shape</h2>
+      <div id="shapes" role="group" aria-label="Picture shape"></div>
+    </section>
+  </main>
+
+  <footer id="site" hidden>
+    <label class="row"><span id="site-name"></span><input type="checkbox" class="switch" id="site-on"></label>
+  </footer>
+
+  <script src="../core/settings.js"></script>
+  <script src="../core/geometry.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>

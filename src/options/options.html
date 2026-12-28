@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width">
+  <title>Goodbye Blackbars settings</title>
+  <link rel="icon" href="../../icons/32.png">
+  <link rel="stylesheet" href="../ui.css">
+  <link rel="stylesheet" href="options.css">
+</head>
+<body>
+  <main>
+    <header>
+      <img src="../../icons/icon.svg" width="44" height="44" alt="">
+      <h1>Goodbye Blackbars</h1>
+    </header>
+
+    <section class="try">
+      <div id="player"><video id="demo" src="demo.webm" muted playsinline></video></div>
+      <div class="how">
+        <h2>Try it on this clip</h2>
+        <p>Black bars come and go in this video. Auto-crop is what keeps the picture filling the frame.</p>
+        <ul>
+          <li><span data-key="crop"></span> Show the original, or crop again</li>
+          <li><span><kbd data-alt></kbd> <kbd>Scroll</kbd></span> Zoom by any amount</li>
+          <li><span><kbd data-alt></kbd> <kbd>Drag</kbd></span> Move around when zoomed in</li>
+        </ul>
+        <button id="full">Try it in fullscreen</button>
+      </div>
+    </section>
+
+    <section>
+      <h2>Auto-crop</h2>
+      <label class="line"><span><b>Crop by itself</b><small>Watches the video, crops when bars appear and opens up when they go.</small></span><input class="switch" type="checkbox" data-set="auto"></label>
+      <label class="line"><span><b>Only in fullscreen</b><small>Leave videos alone until you make them fullscreen.</small></span><input class="switch" type="checkbox" data-set="fullscreenOnly"></label>
+      <div class="line"><span><b>Most it may zoom in</b><small>Keeps vertical and square videos from being cut too much.</small></span>
+        <span class="range"><input type="range" min="120" max="350" step="5" id="limit" aria-label="Most auto-crop may zoom in"><output id="limit-value"></output></span></div>
+    </section>
+
+    <section>
+      <h2>Look and feel</h2>
+      <fieldset class="line"><legend class="sr">After cropping</legend><span><b>After cropping</b><small id="fill-note"></small></span>
+        <span class="pick"><label><input type="radio" name="fill" value="fill">Fill the screen</label><label><input type="radio" name="fill" value="whole">Keep whole picture</label></span></fieldset>
+      <fieldset class="line"><legend class="sr">Buttons on the video</legend><span><b>Buttons on the video</b><small>They appear when you move the mouse.</small></span>
+        <span class="pick"><label><input type="radio" name="button" value="fullscreen">In fullscreen</label><label><input type="radio" name="button" value="always">Always</label><label><input type="radio" name="button" value="never">Never</label></span></fieldset>
+      <label class="line"><span><b>Messages on the video</b><small>Short notes such as “Black bars cropped”.</small></span><input class="switch" type="checkbox" data-set="toasts"></label>
+      <label class="line"><span><b>Smooth zoom</b><small>Glide to the new size instead of jumping.</small></span><input class="switch" type="checkbox" data-set="smooth"></label>
+      <label class="line"><span><b>Keep my zoom for the next video</b><small>Handy for a series on a site where you pick the shape yourself.</small></span><input class="switch" type="checkbox" data-set="keepZoom"></label>
+    </section>
+
+    <section>
+      <h2>Shortcuts</h2>
+      <p class="intro">Click a shortcut, then press the new keys. Shortcuts pause while you type in a text box.</p>
+      <div id="keys"></div>
+      <p id="key-note" role="status"></p>
+      <button class="plain" id="keys-reset">Restore default shortcuts</button>
+    </section>
+
+    <section id="sites" hidden>
+      <h2>Turned off on these sites</h2>
+      <div id="site-list"></div>
+    </section>
+
+    <footer>
+      <p>Free and open source. Everything happens on your computer: no account, no tracking, nothing sent anywhere.</p>
+      <p><a href="https://github.com/YashMahawa/goodbye-blackbars">Source code</a> <a href="https://github.com/YashMahawa/goodbye-blackbars/issues">Report a problem</a></p>
+    </footer>
+  </main>
+
+  <script src="../core/settings.js"></script>
+  <script src="../core/detect.js"></script>
+  <script src="../core/geometry.js"></script>
+  <script src="../content/finder.js"></script>
+  <script src="../content/stage.js"></script>
+  <script src="../content/sampler.js"></script>
+  <script src="../content/hud.js"></script>
+  <script src="recorder.js"></script>
+  <script src="../content/main.js"></script>
+  <script src="options.js"></script>
+</body>
+</html>

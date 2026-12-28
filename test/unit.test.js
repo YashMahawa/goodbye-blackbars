@@ -1,0 +1,133 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+require("../src/core/settings.js");
+require("../src/core/detect.js");
+const GBB = require("../src/core/geometry.js");
+
+// Paint a fake frame with fn(x, y) -> brightness, x and y in 0..1.
+let seed = 1;
+const noise = (n) => { seed = (seed * 16807) % 2147483647; return (seed % (n + 1)); };
+const plane = (w, h, fn) => {
+  const v = new Uint8Array(w * h);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) v[y * w + x] = fn((x + 0.5) / w, (y + 0.5) / h);
+  return { w, h, v };
+};
+const frame = (fn) => [plane(64, 540, fn), plane(960, 36, fn)];
+const picture = (x, y) => 90 + 70 * Math.sin(x * 17 + y * 9) + noise(20);
+const inBars = (t, r, b, l, inner = picture, black = 2) => (x, y) =>
+  y < t || y >= 1 - b || x < l || x >= 1 - r ? black + noise(5) : inner(x, y);
+const near = (a, b, tol = 0.006) => assert.ok(Math.abs(a - b) <= tol, `${a} is not close to ${b}`);
+
+test("finds letterbox bars", () => {
+  const d = GBB.detect(...frame(inBars(0.128, 0, 0.128, 0)));
+  assert.equal(d.state, "bars"); assert.ok(d.sure && d.even);
+  near(d.crop.t, 0.128); near(d.crop.b, 0.128); assert.equal(d.crop.l, 0); assert.equal(d.crop.r, 0);
+});
+test("finds pillarbox and window-box bars", () => {
+  let d = GBB.detect(...frame(inBars(0, 0.125, 0, 0.125)));
+  assert.equal(d.state, "bars"); near(d.crop.l, 0.125); near(d.crop.r, 0.125); assert.equal(d.crop.t, 0);
+  d = GBB.detect(...frame(inBars(0.1, 0.125, 0.1, 0.125)));
+  assert.ok(d.sure); near(d.crop.l, 0.125); near(d.crop.t, 0.1);
+});
+test("finds bars that are dark grey, not pure black", () => {
+  const d = GBB.detect(...frame(inBars(0.13, 0, 0.13, 0, picture, 17)));
+  assert.ok(d.sure); near(d.crop.t, 0.13);
+});
+test("a full frame has no bars", () => assert.equal(GBB.detect(...frame(picture)).state, "full"));
+test("a black frame gives no answer", () => assert.equal(GBB.detect(...frame(() => noise(4))).state, "dark"));
+test("subtitles inside the bottom bar do not hide it", () => {
+  const base = inBars(0.128, 0, 0.128, 0);
+  const text = (x, y) => (y > 0.91 && y < 0.95 && x > 0.3 && x < 0.7 && Math.floor(x * 200) % 3 === 0 ? 235 : base(x, y));
+  const planes = frame(text), d = GBB.detect(...planes);
+  assert.ok(d.sure && d.even); near(d.crop.b, 0.128, 0.01);
+  assert.equal(GBB.hidesPicture(...planes, d.crop), false);
+});
+test("subtitles at the very edge and rounded corners do not hide a bar", () => {
+  const base = inBars(0.128, 0, 0.128, 0);
+  const d = GBB.detect(...frame((x, y) =>
+    (x < 0.02 || x > 0.98) && (y < 0.03 || y > 0.97) ? 240
+      : y > 0.94 && x > 0.25 && x < 0.75 && Math.floor(x * 200) % 3 === 0 ? 235 : base(x, y)));
+  assert.ok(d.sure && d.even); near(d.crop.t, 0.128); near(d.crop.b, 0.128);
+});
+test("a junk line at the very edge does not hide a bar", () => {
+  const base = inBars(0.128, 0, 0.128, 0);
+  const d = GBB.detect(...frame((x, y) => (y < 0.0018 ? 120 : base(x, y))));
+  assert.ok(d.sure); near(d.crop.t, 0.128);
+});
+test("compression specks next to the picture do not shrink the bar", () => {
+  const base = inBars(0.128, 0, 0.128, 0);
+  const d = GBB.detect(...frame((x, y) => (y > 0.108 && y < 0.128 && Math.floor(x * 64) % 8 === 0 ? 70 : base(x, y))));
+  assert.ok(d.sure && d.even); near(d.crop.t, 0.128);
+});
+test("dark scenes and title cards are never certain", () => {
+  const moon = (x, y) => (Math.hypot(x - 0.5, y - 0.5) < 0.12 ? 220 : 3 + noise(5));
+  assert.equal(GBB.detect(...frame(moon)).sure, false);
+  const title = (x, y) => (y > 0.45 && y < 0.55 && x > 0.35 && x < 0.65 && Math.floor(x * 150) % 3 === 0 ? 240 : 2 + noise(4));
+  assert.equal(GBB.detect(...frame(title)).sure, false);
+  const horizon = (x, y) => (y > 0.3 && y < 0.95 ? picture(x, y) : 4);
+  assert.equal(GBB.detect(...frame(horizon)).even, false);
+});
+test("notices picture behind a crop, but not a small logo", () => {
+  const crop = { t: 0.128, r: 0, b: 0.128, l: 0 };
+  assert.equal(GBB.hidesPicture(...frame(picture), crop), true);
+  assert.equal(GBB.hidesPicture(...frame(inBars(0.128, 0, 0.128, 0)), crop), false);
+  const base = inBars(0.128, 0, 0.128, 0);
+  assert.equal(GBB.hidesPicture(...frame((x, y) => (x > 0.88 && y < 0.08 ? 230 : base(x, y))), crop), false);
+});
+
+test("auto-crop: slow in, instant out, quick for shapes it knows", () => {
+  const auto = new GBB.AutoCrop();
+  const boxed = { state: "bars", sure: true, even: true, crop: { t: 0.128, r: 0, b: 0.128, l: 0 } };
+  const full = { state: "full", sure: true, even: true, crop: { t: 0, r: 0, b: 0, l: 0 } };
+  const dark = { state: "dark", sure: false, even: true, crop: full.crop };
+  let t = 0; const feed = (d, hides = false) => auto.feed(d, hides, (t += 160));
+  assert.equal(feed(boxed), false); assert.equal(feed(boxed), false); assert.equal(feed(dark), false);
+  assert.equal(feed(boxed), false); assert.equal(feed(boxed), true);
+  for (let i = 0; i < 40; i++) assert.equal(feed(dark), false);
+  near(auto.crop.t, 0.128);
+  assert.equal(feed(full, true), true); assert.equal(auto.crop.t, 0);
+  assert.equal(feed(boxed), false); assert.equal(feed(boxed), true);
+});
+test("auto-crop ignores one-off and lopsided readings", () => {
+  const auto = new GBB.AutoCrop();
+  for (let i = 0; i < 20; i++) {
+    auto.feed({ state: "bars", sure: true, even: true, crop: { t: 0.05 + i * 0.02, r: 0, b: 0.05 + i * 0.02, l: 0 } }, false, i * 200);
+    auto.feed({ state: "bars", sure: true, even: false, crop: { t: 0.3, r: 0, b: 0, l: 0 } }, false, i * 200 + 100);
+  }
+  assert.equal(auto.crop, null);
+});
+
+test("crop view fills the screen, or keeps the whole picture", () => {
+  const crop = GBB.shapeCrop(2.39, 16 / 9);
+  const v = GBB.cropView(crop, 16 / 9, 16 / 9);
+  near(v.z, 2.39 / (16 / 9), 0.02); assert.equal(v.fx, 0.5);
+  assert.equal(GBB.cropView(crop, 16 / 9, 16 / 9, { fill: "whole" }), null);
+  near(GBB.cropView(crop, 16 / 9, 21 / 9, { fill: "whole" }).z, 1.313, 0.03);
+  near(GBB.cropView(null, 2.39, 16 / 9).z, 1.344, 0.01);
+});
+test("the zoom limit protects vertical videos", () => {
+  const crop = GBB.shapeCrop(9 / 16, 16 / 9);
+  assert.equal(GBB.cropView(crop, 16 / 9, 16 / 9, { limit: 1.6 }), null);
+  assert.ok(GBB.cropView(crop, 16 / 9, 16 / 9).z > 3);
+});
+test("zooming at the pointer keeps that point still and stays in the frame", () => {
+  const a = 16 / 9, v0 = { z: 1.5, fx: 0.5, fy: 0.5 }, px = 0.2, py = -0.1;
+  const point = (v) => { const s = GBB.visible(v.z, a, a); return [v.fx + px * s.w, v.fy + py * s.h]; };
+  const v1 = GBB.zoomAt(v0, 2.2, px, py, a, a);
+  near(point(v0)[0], point(v1)[0], 1e-9); near(point(v0)[1], point(v1)[1], 1e-9);
+  const edge = GBB.clampView({ z: 2, fx: 0, fy: 1 }, a, a);
+  assert.deepEqual(edge, { z: 2, fx: 0.25, fy: 0.75 });
+  assert.equal(GBB.clampView({ z: 99, fx: 0.5, fy: 0.5 }, a, a).z, GBB.MAX_ZOOM);
+});
+
+test("shortcut names", () => {
+  const e = (code, m = {}) => ({ code, ctrlKey: false, altKey: false, shiftKey: false, metaKey: false, ...m });
+  assert.equal(GBB.keyFromEvent(e("KeyC", { altKey: true })), "Alt+KeyC");
+  assert.equal(GBB.keyFromEvent(e("AltLeft", { altKey: true })), "");
+  assert.deepEqual(GBB.keyParts("Alt+Shift+ArrowLeft", true), ["⌥", "⇧", "←"]);
+  assert.deepEqual(GBB.keyParts("Alt+KeyA", false, new Map([["KeyA", "q"]])), ["Alt", "Q"]);
+  assert.deepEqual(GBB.keyParts("", false), []);
+  const combos = Object.values(GBB.DEFAULTS.keys);
+  assert.equal(new Set(combos).size, combos.length);
+  assert.deepEqual(Object.keys(GBB.DEFAULTS.keys).sort(), GBB.ACTIONS.map((a) => a[0]).sort());
+});

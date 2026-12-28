@@ -1,0 +1,50 @@
+body { font-size: 15px; }
+main { max-width: 940px; margin: 0 auto; padding: 36px 24px 56px; }
+header { display: flex; align-items: center; gap: 14px; margin-bottom: 26px; }
+h1 { font-size: 28px; font-weight: 700; letter-spacing: -.02em; }
+section { margin-bottom: 40px; }
+h2 { font-size: 20px; font-weight: 650; margin-bottom: 8px; letter-spacing: -.01em; }
+.intro { color: var(--dim); margin-bottom: 8px; }
+
+.try { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); gap: 28px; align-items: center; }
+#player { background: #000; border-radius: 14px; overflow: hidden; aspect-ratio: 16 / 9; min-width: 0; }
+#player video { width: 100%; height: 100%; display: block; }
+#player:fullscreen { border-radius: 0; }
+.how p { color: var(--dim); }
+.how ul { list-style: none; margin: 14px 0 18px; padding: 0; display: grid; gap: 10px; }
+.how li { display: grid; grid-template-columns: 108px 1fr; gap: 10px; align-items: center; font-size: 14px; }
+#full { background: var(--accent); color: var(--on-accent); font-weight: 650; border-radius: 22px; min-height: 44px; padding: 0 22px; }
+#full:hover { filter: brightness(.95); }
+
+.line { display: flex; align-items: center; justify-content: space-between; gap: 24px; padding: 14px 0; border: 0; border-bottom: 1px solid var(--line); margin: 0; min-width: 0; }
+label.line { cursor: pointer; }
+.line b { display: block; font-weight: 600; }
+.line small { display: block; color: var(--dim); font-size: 13.5px; }
+.range { display: flex; align-items: center; gap: 12px; flex: none; width: 250px; }
+.range output { width: 48px; text-align: right; font-variant-numeric: tabular-nums; }
+.pick { display: flex; flex: none; background: var(--soft); border-radius: 20px; padding: 3px; }
+.pick label { position: relative; padding: 7px 14px; border-radius: 17px; cursor: pointer; font-size: 14px; }
+.pick input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+.pick label:has(:checked) { background: var(--text); color: var(--bg); }
+.pick label:has(:focus-visible) { outline: 2px solid var(--focus); outline-offset: 2px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+.key { display: flex; align-items: center; gap: 6px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.key > span { flex: 1; }
+.key .set { min-width: 128px; min-height: 40px; border-radius: 12px; padding: 0 10px; text-align: right; }
+.key .set:hover { background: var(--soft); }
+.key .set.wait { background: var(--accent); color: var(--on-accent); text-align: center; font-weight: 600; font-size: 14px; }
+.key .none { color: var(--dim); }
+#key-note { min-height: 22px; margin: 10px 0; font-size: 14px; }
+.plain { min-height: 40px; padding: 0 18px; border-radius: 20px; background: var(--soft); font-weight: 550; }
+.plain:hover { box-shadow: inset 0 0 0 1.5px var(--dim); }
+
+footer { color: var(--dim); font-size: 14px; display: grid; gap: 6px; }
+a { color: var(--text); margin-right: 16px; text-underline-offset: 3px; }
+
+@media (max-width: 720px) {
+  .try { grid-template-columns: minmax(0, 1fr); }
+  .line:has(.pick), .line:has(.range) { flex-direction: column; align-items: stretch; gap: 10px; }
+  .range { width: 100%; }
+  .pick label { flex: 1; text-align: center; padding: 7px 6px; }
+}
