@@ -50,7 +50,7 @@ Source code: https://github.com/YashMahawa/goodbye-blackbars
 - **Is the code minified or built by a tool?** No
 - **Category:** Photos, Music & Videos
 - **License:** MIT
-- **Tags:** video, youtube, zoom
+- **Tags:** youtube, streaming, zoom (Mozilla has a fixed list)
 - **Notes for reviewers:**
 
 > Plain JavaScript, not minified, no libraries. The source is at https://github.com/YashMahawa/goodbye-blackbars. The Firefox build is the same code with a different manifest (scripts/firefox.mjs).
