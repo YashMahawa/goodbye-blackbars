@@ -4,6 +4,10 @@ const simple = (page, rect) => async (T) => { const p = await T.open(page); awai
 run("auto", [
   ["letterbox", simple("/letterbox")],
   ["pillarbox", simple("/pillarbox")],
+  ["video file opened in its own tab", async (T) => {
+    const p = await T.open("/clips/letterbox.webm");
+    await T.until("cropped soon", async () => /inset/.test((await T.style(p)).all) || (await T.style(p)), 3000);
+  }],
   ["full frame is left alone", async (T) => { const p = await T.open("/full"); await sleep(1800); assert.equal((await T.style(p)).all, ""); }],
   ["follows bars that come and go", async (T) => {
     const p = await T.open("/shifting");

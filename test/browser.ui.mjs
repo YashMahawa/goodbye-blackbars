@@ -1,18 +1,6 @@
 import assert from "node:assert/strict";
 import { run, sleep } from "./harness.mjs";
 const alt = async (p, key) => { await p.keyboard.down("Alt"); await p.keyboard.press(key); await p.keyboard.up("Alt"); };
-// The popup as a normal page, pointed at the video tab.
-async function popup(T, video) {
-  const url = video.url();
-  const p = await T.browser.newPage();
-  await p.evaluateOnNewDocument((url) => {
-    const query = chrome.tabs.query.bind(chrome.tabs);
-    chrome.tabs.query = async () => (await query({})).filter((t) => t.url === url);
-  }, url);
-  await p.setViewport({ width: 340, height: 600 });
-  await p.goto(`chrome-extension://${T.id}/src/popup/popup.html`);
-  return p;
-}
 run("ui", [
   ["video the page may not read: found from the tab picture", async (T) => {
     const p = await T.open("/locked"); await T.barsGone(p, undefined, 9000);
@@ -25,7 +13,7 @@ run("ui", [
   ["popup drives the video", async (T) => {
     await T.settings({ auto: false });
     const v = await T.open("/letterbox"); await sleep(500);
-    const p = await popup(T, v);
+    const p = await T.openPopup(v.url());
     await p.waitForSelector("#controls:not([hidden])", { timeout: 4000 });
     await p.waitForFunction(() => document.querySelector("#thumb").src.startsWith("data:"), { timeout: 4000 });
     await p.click("#crop");
@@ -41,7 +29,7 @@ run("ui", [
     assert.deepEqual((await T.stored("offSites")).offSites, ["localhost"]);
   }],
   ["popup explains when there is no video", async (T) => {
-    const p = await popup(T, await T.open("/none"));
+    const p = await T.openPopup((await T.open("/none")).url());
     await p.waitForFunction(() => /No video here yet/.test(document.body.innerText), { timeout: 4000 });
   }],
   ["buttons on the video work in fullscreen", async (T) => {
@@ -55,7 +43,7 @@ run("ui", [
     assert.equal(await p.evaluate(() => window.hits), 0, "click must not reach the player");
   }],
   ["shortcut can be changed, clashes are resolved", async (T) => {
-    const p = await T.browser.newPage(); await p.goto(`chrome-extension://${T.id}/src/options/options.html`);
+    const p = await T.openExtension("src/options/options.html");
     await p.waitForSelector(".key .set"); await p.click(".key .set");
     await p.keyboard.down("Control"); await p.keyboard.press("KeyB"); await p.keyboard.up("Control");
     await T.until("saved", async () => (await T.stored("keys")).keys?.crop === "Ctrl+KeyB");
@@ -66,7 +54,7 @@ run("ui", [
     await T.until("restored", async () => (await T.stored("keys")).keys.crop === "Alt+KeyC");
   }],
   ["welcome clip crops itself", async (T) => {
-    const p = await T.browser.newPage(); await p.goto(`chrome-extension://${T.id}/src/options/options.html`);
+    const p = await T.openExtension("src/options/options.html");
     await T.until("demo cropped", async () => (await T.style(p)).scale > 1.3 || (await T.style(p)), 9000);
   }],
 ]);

@@ -1,6 +1,6 @@
 <p align="center"><img src="icons/128.png" width="96" height="96" alt="Goodbye Blackbars icon"></p>
 <h1 align="center">Goodbye Blackbars</h1>
-<p align="center"><b>Remove black bars from any video in Chrome.</b><br>One-click crop, live auto-crop and free zoom, on YouTube and other video sites.<br>Free and open source. No account, no ads, no paid version.</p>
+<p align="center"><b>Remove black bars from any video in Chrome and Firefox.</b><br>One-click crop, live auto-crop and free zoom, on YouTube and other video sites.<br>Free and open source. No account, no ads, no paid version.</p>
 <p align="center">
   <a href="https://github.com/YashMahawa/goodbye-blackbars/releases/latest"><b>Download</b></a> ·
   <a href="#install">Install</a> ·
@@ -10,7 +10,7 @@
 
 ![The same video side by side: with black bars, and filling the player with Goodbye Blackbars](docs/media/remove-black-bars-demo.webp)
 
-Goodbye Blackbars is a Chrome extension that crops the black bars out of videos so the picture fills your screen. It works on macOS, Windows and Linux, on 16:9, 16:10 and ultrawide 21:9 monitors.
+Goodbye Blackbars is a Chrome extension and Firefox add-on that crops the black bars out of videos so the picture fills your screen. It works on macOS, Windows and Linux, on 16:9, 16:10 and ultrawide 21:9 monitors.
 
 ## What it does
 
@@ -32,14 +32,26 @@ The yellow frame in the popup shows the part of the video you see. Drag it to lo
 
 ## Install
 
+### Chrome
+
 It isn't in the Chrome Web Store yet. Installing it by hand takes a minute:
 
-1. Download `goodbye-blackbars-1.0.0.zip` from the [latest release](https://github.com/YashMahawa/goodbye-blackbars/releases/latest) and unzip it into a folder you'll keep.
+1. Download `goodbye-blackbars-chrome-1.1.0.zip` from the [latest release](https://github.com/YashMahawa/goodbye-blackbars/releases/latest) and unzip it into a folder you'll keep.
 2. Open `chrome://extensions` and turn on **Developer mode** (top right).
 3. Click **Load unpacked** and choose the unzipped folder.
 4. Click the puzzle icon in the toolbar and pin **Goodbye Blackbars**.
 
 Tabs that are already open work straight away. Needs Chrome 116 or newer. Edge, Brave, Vivaldi and Opera are built on the same engine and should work too, but only Chrome is tested.
+
+### Firefox
+
+It isn't on Firefox Add-ons yet. Firefox only keeps add-ons that Mozilla has signed, so until then you can try it for one session:
+
+1. Download `goodbye-blackbars-firefox-1.1.0.zip` from the [latest release](https://github.com/YashMahawa/goodbye-blackbars/releases/latest).
+2. Open `about:debugging#/runtime/this-firefox` and click **Load Temporary Add-on**.
+3. Choose the zip file. Firefox removes it again when you close the browser.
+
+Needs Firefox 153 or newer on a computer. To use it in private windows, allow that in the add-on's settings.
 
 ## Shortcuts
 
@@ -65,7 +77,7 @@ Any site that plays video in a normal HTML5 player, including players inside fra
 | Sites that block reading the video | Yes | Finds the bars once per video | Yes |
 | DRM streaming, such as Netflix, Prime Video and Disney+ | Depends on your computer | Depends on your computer, once per video | Yes |
 
-**About DRM.** Streaming services encrypt their video, and extensions can't read it. Goodbye Blackbars looks at the visible tab instead. That worked with a Widevine test video in Chrome on Linux. On computers where the graphics hardware hides protected video, it sees only black and tells you so. Zoom and picture shapes don't need to see the video, so press <kbd>Alt</kbd>+<kbd>V</kbd> and pick 2.39:1 for most films. I haven't tested with paid streaming accounts yet, so [reports](https://github.com/YashMahawa/goodbye-blackbars/issues) are welcome.
+**About DRM.** Streaming services encrypt their video, and extensions can't read it. Goodbye Blackbars looks at the visible tab instead. That worked with a Widevine test video in Chrome and Firefox on Linux. On computers where the graphics hardware hides protected video, it sees only black and tells you so. Zoom and picture shapes don't need to see the video, so press <kbd>Alt</kbd>+<kbd>V</kbd> and pick 2.39:1 for most films. I haven't tested with paid streaming accounts yet, so [reports](https://github.com/YashMahawa/goodbye-blackbars/issues) are welcome.
 
 ## Questions
 
@@ -93,20 +105,30 @@ It looks at a tiny copy of the picture a few times a second, and only while auto
 
 Videos can be on any site. Everything happens on your computer and nothing is sent anywhere. See the [privacy policy](docs/PRIVACY.md). You can turn it off for any site in the popup.
 
+### What is different in Firefox?
+
+Only videos with the browser's own plain controls, such as a video file opened in a tab. Firefox zooms those controls along with the picture, so when you move the mouse to the bottom of the video, the original comes back until you're done with the controls.
+
 ### It doesn't work on a site I use
 
 [Open an issue](https://github.com/YashMahawa/goodbye-blackbars/issues/new) with the page's address and what you see.
 
 ## For developers
 
-Plain JavaScript, no build step. Clone the repo and load the folder as an unpacked extension.
+Plain JavaScript. Chrome and Firefox share all the code in `src`. Only the manifest differs, and `scripts/firefox.mjs` makes the Firefox one from `manifest.json`.
+
+- **Chrome:** load the repo folder as an unpacked extension.
+- **Firefox:** run `npm run firefox`, then load `dist/firefox/manifest.json` in `about:debugging`. Run it again after a change.
 
 ```sh
 pnpm install
 npm test              # detection and zoom maths
 npm run test:browser  # loads the extension in real Chrome and checks the pixels on screen
-npm run package       # makes the zip
+npm run test:firefox  # the same tests in real Firefox
+npm run package       # makes both zips from the last commit
 ```
+
+The few places where the browsers behave differently check for the missing feature, or `GBB.firefox`. Please keep it that way instead of adding a second copy of a file.
 
 | File | What it does |
 | --- | --- |

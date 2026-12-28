@@ -1,4 +1,5 @@
-importScripts("core/settings.js", "core/detect.js", "content/sampler.js");
+// Chrome runs this as a service worker. Firefox loads these from the manifest.
+if (typeof importScripts === "function") importScripts("core/settings.js", "core/detect.js", "content/sampler.js");
 
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -6,13 +7,18 @@ chrome.runtime.onInstalled.addListener(async ({ reason }) => {
   chrome.action.setBadgeBackgroundColor({ color: "#ffc531" });
   chrome.action.setBadgeTextColor?.({ color: "#1a1500" });
   if (reason === "install") chrome.runtime.openOptionsPage();
-  // Start working in tabs that are already open, with no reload needed.
+  if (!GBB.firefox) startInOpenTabs(); // Firefox does this by itself
+});
+chrome.permissions.onAdded.addListener(({ origins }) => { if (origins?.length) startInOpenTabs(); });
+
+// Start working in tabs that are already open, with no reload needed.
+async function startInOpenTabs() {
   const [script] = chrome.runtime.getManifest().content_scripts;
   for (const tab of await chrome.tabs.query({ url: ["http://*/*", "https://*/*"] })) {
     if (tab.discarded) continue;
     chrome.scripting.executeScript({ target: { tabId: tab.id, allFrames: true }, files: script.js }).catch(() => {});
   }
-});
+}
 
 // A shortcut pressed in a frame without a video: pass it to the frame that has it.
 async function relay(tabId, action) {

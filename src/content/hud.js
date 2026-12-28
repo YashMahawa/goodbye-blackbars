@@ -90,7 +90,7 @@
     show() {
       if (!this.host) this.build();
       clearTimeout(this.closing);
-      // In fullscreen, Chrome ignores the mouse on everything outside the
+      // In fullscreen, browsers ignore the mouse on everything outside the
       // fullscreen element, so the buttons have to be inside it.
       const full = GBB.fullscreenElement();
       const parent = full && GBB.holdsChildren(full) ? full : document.documentElement;

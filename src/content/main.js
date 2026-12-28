@@ -4,6 +4,7 @@
   const TAKEOVER = "goodbye-blackbars:takeover";
   // After an update, the copy from the old version steps aside for this one.
   document.dispatchEvent(new CustomEvent(TAKEOVER));
+  document.querySelectorAll("goodbye-blackbars").forEach((el) => el.remove());
 
   const stop = new AbortController();
   const on = (target, type, fn, options = {}) => target.addEventListener(type, fn, { signal: stop.signal, ...options });
@@ -124,10 +125,26 @@
       }
       this.view = view;
       const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
-      this.stage.apply(view, g, animate && !calm);
+      this.stage.apply(this.peeking && g.native && !g.box ? null : view, g, animate && !calm);
       const badge = view ? Math.round(view.z * 100) : 0;
       if (this === main && badge !== this.badge) { this.badge = badge; send({ type: "gbb:badge", zoom: badge }); }
       if (this === main) hud.update(this.status());
+    }
+
+    // Without `object-view-box` the browser's own controls get zoomed out of
+    // sight. Show the original while the pointer is down where they live.
+    peek(e, p) {
+      const g = this.g;
+      if (!g?.native || g.box || !this.view || e.altKey) return;
+      const fromBottom = p.y + p.h - e.clientY;
+      const near = fromBottom < (this.peeking ? p.h * 0.6 : Math.max(70, p.h * 0.16));
+      if (near && !this.peeking) { this.peeking = true; this.render(settings.smooth); }
+      if (this.peeking) this.endPeek(near ? 2500 : 500);
+    }
+
+    endPeek(ms) {
+      clearTimeout(this.peekTimer);
+      this.peekTimer = setTimeout(() => { this.peeking = false; this.render(settings.smooth); }, ms);
     }
 
     status() {
@@ -312,6 +329,7 @@
 
     destroy() {
       clearTimeout(this.settle);
+      clearTimeout(this.peekTimer);
       cancelAnimationFrame(this.raf);
       this.resize.disconnect();
       this.stage.destroy();
@@ -385,7 +403,9 @@
       const start = performance.now();
       if (start - lastRefresh > 700) {
         lastRefresh = start;
-        refresh();
+        // Full scans are rare, but do one right away for a video not seen before.
+        const first = document.querySelector("video");
+        refresh(!!first && !videos.includes(first));
         for (const c of controllers.values()) c.render();
       }
       if (main) {
@@ -494,9 +514,12 @@
     }
     armWheel(e.altKey);
     const now = performance.now();
-    if (now - lastMove < 150 || settings.button === "never" || !main || !e.isTrusted) return;
+    if (now - lastMove < 150 || !main || !e.isTrusted) return;
     lastMove = now;
-    const p = inside(e), full = GBB.fullscreenElement();
+    const p = inside(e);
+    if (p) main.peek(e, p); else if (main.peeking) main.endPeek(500);
+    if (settings.button === "never") return;
+    const full = GBB.fullscreenElement();
     if (!p || p.w < 480 || p.h < 300 || (full && !GBB.holdsChildren(full))) return;
     if (settings.button === "always" || GBB.inFullscreen(main.video)) hud.wake(p, main.status());
   }, { capture: true, passive: true });

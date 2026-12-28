@@ -3,7 +3,8 @@
   const GBB = globalThis.GBB;
 
   const shadowOf = (el) => {
-    try { return chrome.dom?.openOrClosedShadowRoot(el) || el.shadowRoot; } catch { return el.shadowRoot; }
+    // Chrome has a function for this, Firefox a property.
+    try { return chrome.dom?.openOrClosedShadowRoot(el) || el.openOrClosedShadowRoot || el.shadowRoot; } catch { return el.shadowRoot; }
   };
 
   GBB.findVideos = () => {

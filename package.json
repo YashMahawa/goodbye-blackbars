@@ -1,6 +1,6 @@
 {
   "name": "goodbye-blackbars",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
   "description": "Browser extension that removes black bars from any video: one-click crop, live auto-crop and free zoom.",
   "license": "MIT",
@@ -8,6 +8,8 @@
   "scripts": {
     "test": "node --test test/unit.test.js",
     "test:browser": "node scripts/test-browser.mjs",
+    "test:firefox": "node scripts/test-browser.mjs --firefox",
+    "firefox": "node scripts/firefox.mjs",
     "demo": "node scripts/make-demo.mjs",
     "package": "node scripts/package.mjs"
   },

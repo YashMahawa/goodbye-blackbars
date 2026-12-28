@@ -5,14 +5,23 @@
 //         with whatever `transform` the site uses, plus a clip to the player.
 //   box:  `object-view-box`, for videos with the browser's own controls. It
 //         crops the picture inside the element, so the controls stay put.
+//         Firefox does not have it. There such videos are moved too, and
+//         main.js opens the picture up when you reach for the controls.
 (() => {
   const GBB = globalThis.GBB;
   const OURS = ["scale", "translate", "clip-path", "object-view-box", "object-fit", "transition"];
+  const HAS_BOX = CSS.supports("object-view-box", "inset(1%)");
   const px = (s) => parseFloat(s) || 0;
 
   GBB.Stage = class {
     constructor(video) {
       this.video = video;
+      // Firefox stops the old copy of an extension without letting it tidy up.
+      // Nobody else sets these two as important, so they are leftovers.
+      if (["scale", "translate"].every((p) => video.style.getPropertyPriority(p))) {
+        for (const p of OURS) if (video.style.getPropertyPriority(p)) video.style.removeProperty(p);
+        video.style.removeProperty("transition");
+      }
       this.saved = null;
       this.written = {};
       this.observer = new MutationObserver(() => this.onSiteChange?.());
@@ -44,12 +53,13 @@
       const base = { x: o.x + (r.left - o.x - tx) / s, y: o.y + (r.top - o.y - ty) / s, w: r.width / s, h: r.height / s };
 
       const full = GBB.fullscreenElement();
-      const box = v.controls || full === v;
+      const native = v.controls || full === v; // the browser's own player
+      const box = native && HAS_BOX;
       const fullscreen = GBB.inFullscreen(v);
-      const player = box ? base : fullscreen ? { x: 0, y: 0, w: innerWidth, h: innerHeight } : this.findPlayer(base);
+      const player = native ? base : fullscreen ? { x: 0, y: 0, w: innerWidth, h: innerHeight } : this.findPlayer(base);
 
       // Where the frame itself sits inside the element.
-      const fitCss = box ? "contain" : cs.objectFit;
+      const fitCss = native ? "contain" : cs.objectFit;
       const natural = v.videoWidth / v.videoHeight;
       let w = base.w, h = base.h;
       const cover = fitCss === "cover";
@@ -59,17 +69,17 @@
       }
       const pos = cs.objectPosition.split(" ").map((p) => (p.endsWith("%") ? px(p) / 100 : 0.5));
       const frame = {
-        x: base.x + (base.w - w) * (box ? 0.5 : pos[0]), y: base.y + (base.h - h) * (box ? 0.5 : pos[1] ?? 0.5), w, h,
+        x: base.x + (base.w - w) * (native ? 0.5 : pos[0]), y: base.y + (base.h - h) * (native ? 0.5 : pos[1] ?? 0.5), w, h,
       };
       const fit = Math.min(player.w / frame.w, player.h / frame.h);
       return {
-        base, player, frame, o, k, box, fullscreen, fit,
+        base, player, frame, o, k, native, box, fullscreen, fit,
         // The site's own flip or scale, needed to clip in the video's coordinates.
         flip: !m.b && !m.c && m.a && m.d ? { x: m.a, y: m.d } : null,
         aspect: frame.w / frame.h,
         playerAspect: player.w / player.h,
         // A site that already crops cannot be zoomed out further than it does.
-        minZoom: cover && !box ? Math.max(1, 1 / fit) : 1,
+        minZoom: cover && !native ? Math.max(1, 1 / fit) : 1,
       };
     }
 
@@ -116,6 +126,7 @@
         const f = { x: g.frame.x + view.fx * g.frame.w, y: g.frame.y + view.fy * g.frame.h };
         const c = { x: g.player.x + g.player.w / 2, y: g.player.y + g.player.h / 2 };
         const T = { x: c.x - g.o.x - S * (f.x - g.o.x), y: c.y - g.o.y - S * (f.y - g.o.y) };
+        if (g.native) css["object-fit"] = "contain";
         css.scale = S.toFixed(5);
         css.translate = `${(T.x / g.k).toFixed(2)}px ${(T.y / g.k).toFixed(2)}px`;
         if (!g.fullscreen && g.flip) {

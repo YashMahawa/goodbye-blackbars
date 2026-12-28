@@ -15,10 +15,10 @@ main { display: grid; gap: 12px; }
 .zoom .icon-button { flex: none; width: 32px; height: 32px; }
 .zoom output { flex: none; width: 46px; text-align: right; font-variant-numeric: tabular-nums; padding-right: 6px; }
 
-#crop { background: var(--accent); color: var(--on-accent); font-weight: 650; font-size: 15px; min-height: 46px; border-radius: 23px; padding: 0 18px;
+.main-button { background: var(--accent); color: var(--on-accent); font-weight: 650; font-size: 15px; min-height: 46px; border-radius: 23px; padding: 0 18px;
   display: flex; align-items: center; justify-content: center; gap: 10px; }
-#crop:hover { filter: brightness(.95); }
-#crop:active { filter: brightness(.9); }
+.main-button:hover { filter: brightness(.95); }
+.main-button:active { filter: brightness(.9); }
 #crop small { font-weight: 500; font-size: 12px; opacity: .75; }
 #crop.undo { background: var(--soft); color: var(--text); }
 
@@ -38,6 +38,7 @@ footer { border-top: 1px solid var(--line); margin-top: 13px; padding-top: 12px;
 
 #empty { text-align: center; padding: 14px 10px 18px; gap: 6px; }
 #empty h2 { font-size: 16px; }
+#allow { width: 100%; margin-top: 10px; }
 #empty p { color: var(--dim); text-wrap: balance; }
 .blank { width: 108px; height: 62px; margin: 0 auto 8px; border-radius: 9px; background: var(--text); overflow: hidden; display: grid; align-items: center; }
 .blank i { display: block; height: 34px; background: var(--accent); }

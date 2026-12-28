@@ -1,12 +1,15 @@
-// Runs the real extension in real Chrome against small local pages.
+// Runs the real extension in real Chrome, or Firefox with BROWSER=firefox,
+// against small local pages.
 import http from "node:http";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import puppeteer from "puppeteer-core";
+import { startFirefox } from "./firefox.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 export const root = path.dirname(here);
+export const firefox = process.env.BROWSER === "firefox";
 const chrome = process.env.CHROME || {
   darwin: "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
   win32: "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe",
@@ -34,7 +37,7 @@ const pages = (port, other) => ({
   "/rewrite": page(FILL, `<div class=p>${V("letterbox")}</div><script>setInterval(()=>{document.querySelector('video').style.cssText='left:0px;top:0px'},900)</script>`),
   "/locked": page(FILL, `<div class=p>${V(`http://localhost:${other}/clips/letterbox.webm`)}</div>`),
   "/frame": page("iframe{position:absolute;left:80px;top:60px;width:800px;height:450px;border:0}", `<iframe allowfullscreen src="http://localhost:${other}/inner"></iframe><p tabindex=0 id=outer>text</p>`),
-  "/inner": page(".p{left:0;top:0;width:100vw;height:100vh}" + FILL, `<div class=p>${V("letterbox")}</div>`),
+  "/inner": page("body{height:100vh;overflow:hidden}.p{left:0;top:0;width:100vw;height:100vh}" + FILL, `<div class=p>${V("letterbox")}</div>`),
   "/swap": page(FILL, `<div class=p>${V("letterbox")}</div>`),
   "/background": page(FILL, `<div class=p>${V("letterbox", "muted autoplay loop")}</div>`),
   "/demo": page(FILL + ".p{width:1120px;height:630px}", `<title>Night train</title><div class=p>${V("demo")}</div>`),
@@ -44,7 +47,7 @@ const pages = (port, other) => ({
   "/none": page("", "<p>no video</p>"),
 });
 
-const serve = (port, other) => new Promise((ok) => {
+const serve = (port, other) => new Promise((ok, fail) => {
   const table = pages(port, other);
   const s = http.createServer((q, r) => {
     const url = q.url.split("?")[0];
@@ -59,26 +62,59 @@ const serve = (port, other) => new Promise((ok) => {
     r.writeHead(table[url] ? 200 : 404, { "content-type": "text/html" });
     r.end(table[url] || "");
   });
-  s.listen(port, () => ok(s));
+  s.on("error", fail).listen(port, () => ok(s));
 });
+async function serveTwo() {
+  for (let tries = 0; ; tries++) {
+    const port = 20000 + Math.floor(Math.random() * 6000) * 2;
+    try {
+      const first = await serve(port, port + 1);
+      try { return { port, servers: [first, await serve(port + 1, port)] }; } catch (e) { first.close(); throw e; }
+    } catch (e) { if (tries > 9) throw e; }
+  }
+}
 
-export async function start({ openFirst } = {}) {
-  const port = 20000 + Math.floor(Math.random() * 20000) * 2;
-  const servers = [await serve(port, port + 1), await serve(port + 1, port)];
+async function startChrome({ early }) {
   const browser = await puppeteer.launch({
     executablePath: chrome,
-    headless: !process.env.HEADFUL, pipe: true, enableExtensions: openFirst ? true : [root], defaultViewport: null,
+    headless: !process.env.HEADFUL, pipe: true, enableExtensions: early ? true : [root], defaultViewport: null,
     args: ["--window-size=1300,860", "--screen-info={1920x1080}", "--no-first-run", "--autoplay-policy=no-user-gesture-required", ...(process.env.CI ? ["--no-sandbox"] : [])],
   });
-  if (openFirst) {
-    const early = await browser.newPage();
-    await early.goto(`http://localhost:${port}${openFirst}`);
-    await browser.installExtension(root);
-  }
+  if (early) { await early(browser); await browser.installExtension(root); }
   const target = await browser.waitForTarget((t) => t.type() === "service_worker" && t.url().includes("background.js"), { timeout: 15000 });
   const worker = await target.worker();
   const id = new URL(target.url()).host;
   await sleep(600); // the welcome page opens on install
+  const openExtension = async (file) => { const p = await browser.newPage(); await p.goto(`chrome-extension://${id}/${file}`); return p; };
+  return {
+    browser, worker, id, openExtension,
+    // The popup as a normal page, pointed at the video tab.
+    openPopup: async (url) => {
+      const p = await browser.newPage();
+      await p.evaluateOnNewDocument((url) => {
+        const query = chrome.tabs.query.bind(chrome.tabs);
+        chrome.tabs.query = async () => (await query({})).filter((t) => t.url === url);
+      }, url);
+      await p.setViewport({ width: 340, height: 600 });
+      await p.goto(`chrome-extension://${id}/src/popup/popup.html`);
+      return p;
+    },
+    // Loads the scripts a second time, as an update does.
+    install: () => worker.evaluate(async () => {
+      const files = chrome.runtime.getManifest().content_scripts[0].js;
+      const tab = (await chrome.tabs.query({})).find((t) => t.url?.includes("/letterbox"));
+      await chrome.scripting.executeScript({ target: { tabId: tab.id }, files });
+    }),
+    urls: async () => (await browser.pages()).map((p) => p.url()),
+    close: () => browser.close(),
+  };
+}
+
+export async function start({ openFirst, prefs } = {}) {
+  const { port, servers } = await serveTwo();
+  const early = openFirst && (async (b) => { await (await b.newPage()).goto(`http://localhost:${port}${openFirst}`); });
+  const B = await (firefox ? startFirefox({ root, early, prefs }) : startChrome({ early }));
+  const { browser, worker } = B;
   const eyes = await browser.newPage(); // decodes screenshots
 
   // Share of dark pixels along lines 5px inside the player, and the page colour outside it.
@@ -98,7 +134,7 @@ export async function start({ openFirst } = {}) {
     }, png, r);
   };
   const T = {
-    browser, worker, id, look, origin: `http://localhost:${port}`,
+    ...B, look, origin: `http://localhost:${port}`,
     open: async (name) => { const p = await browser.newPage(); await p.goto(`http://localhost:${port}${name}`); await p.bringToFront(); return p; },
     settings: (patch) => worker.evaluate((s) => chrome.storage.sync.clear().then(() => chrome.storage.sync.set(s)), patch),
     stored: (key) => worker.evaluate((k) => chrome.storage.sync.get(k), key),
@@ -109,7 +145,7 @@ export async function start({ openFirst } = {}) {
       while (Date.now() < end) { last = await fn(); if (last === true) return; await sleep(80); }
       throw new Error(`${what}; last: ${JSON.stringify(last)}`);
     },
-    close: async () => { await browser.close(); servers.forEach((s) => s.close()); },
+    close: async () => { await B.close(); servers.forEach((s) => s.close()); },
   };
   T.barsGone = (p, r, ms) => T.until("bars should be gone", async () => { const s = await look(p, r); return s.top < 0.5 && s.bottom < 0.5 && s.left < 0.5 && s.right < 0.5 && s.clean ? true : s; }, ms);
   T.barsShown = (p, r, ms) => T.until("bars should be visible", async () => { const s = await look(p, r); return s.top > 0.95 && s.bottom > 0.95 ? true : s; }, ms);
@@ -119,6 +155,7 @@ export async function start({ openFirst } = {}) {
 export async function run(name, tests) {
   const T = await start();
   let failed = 0;
+  const keep = await T.handles?.();
   for (const [title, fn] of tests) {
     const t = Date.now();
     try {
@@ -126,7 +163,8 @@ export async function run(name, tests) {
       await fn(T);
       console.log(`ok   ${name}: ${title} (${Date.now() - t} ms)`);
     } catch (e) { failed++; console.log(`FAIL ${name}: ${title}\n     ${e.message}`); }
-    for (const p of (await T.browser.pages()).slice(2)) await p.close().catch(() => {});
+    if (keep) await T.closeExtras(keep);
+    else for (const p of (await T.browser.pages()).slice(2)) await p.close().catch(() => {});
   }
   await T.close();
   process.exit(failed ? 1 : 0);

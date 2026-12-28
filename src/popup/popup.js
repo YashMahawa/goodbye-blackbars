@@ -32,7 +32,8 @@
   }
 
   // ---- drawing ----
-  function empty(title, text) {
+  function empty(title, text, allow = false) {
+    $("allow").hidden = !allow;
     $("controls").hidden = true;
     $("empty").hidden = false;
     $("empty-title").textContent = title;
@@ -106,7 +107,16 @@
     tell({ type: "gbb:query", id: round, thumb: asked % 2 === 1 });
   }
 
+  const everywhere = { origins: ["<all_urls>"] };
+  $("allow").onclick = () => {
+    chrome.permissions.request(everywhere).then(() => tick());
+    if (GBB.firefox) window.close(); // would cover Firefox's own question
+  };
+
   async function tick() {
+    if (!(await chrome.permissions.contains(everywhere))) {
+      return empty("Needs your OK", "To find videos and crop them, the extension has to see the pages they are on. Everything stays on your computer.", true);
+    }
     if (!siteOn()) { current = null; empty("Off for this site", "Turn it on below to crop and zoom videos here."); return; }
     ask();
     await new Promise((r) => setTimeout(r, 160));
@@ -116,8 +126,8 @@
     reachable = await tell({ type: "gbb:ping" }, { frameId: 0 });
     if (reachable) empty("No video here yet", "Start a video on this page and the controls will show up.");
     else if (!site) empty("Nothing to crop here", "Open a page with a video, then come back.");
-    else if (site === "Local files") empty("Chrome needs your OK", "For video files on your computer, turn on “Allow access to file URLs” in this extension’s details page.");
-    else empty("Can’t reach this page", "Reload the page. If that doesn’t help, Chrome doesn’t allow extensions here.");
+    else if (site === "Local files" && !GBB.firefox) empty("One more step", "For video files on your computer, turn on “Allow access to file URLs” in this extension’s details page.");
+    else empty("Can’t reach this page", "Reload the page. If that doesn’t help, your browser doesn’t allow extensions here.");
   }
 
   // ---- input ----

@@ -2,6 +2,8 @@
 (() => {
   const GBB = (globalThis.GBB = globalThis.GBB || {});
 
+  GBB.firefox = !!globalThis.chrome?.runtime?.getURL?.("").startsWith("moz-");
+
   GBB.DEFAULTS = {
     auto: true,            // live auto-crop
     fullscreenOnly: false, // auto-crop only in fullscreen
@@ -70,8 +72,12 @@
   // where Option+letter types a symbol. Returns "" while only modifiers are held.
   GBB.keyFromEvent = (e) => {
     if (!e.code || MODIFIERS.test(e.code)) return "";
+    // Firefox cannot tell us the keyboard layout, so settings could not show the
+    // right letter for a physical key. There, go by the letter itself.
+    const letter = GBB.firefox && e.keyCode >= 65 && e.keyCode <= 90;
+    const code = letter ? "Key" + String.fromCharCode(e.keyCode) : e.code;
     return (e.ctrlKey ? "Ctrl+" : "") + (e.altKey ? "Alt+" : "") + (e.shiftKey ? "Shift+" : "") +
-      (e.metaKey ? "Meta+" : "") + e.code;
+      (e.metaKey ? "Meta+" : "") + code;
   };
 
   const NAMES = {

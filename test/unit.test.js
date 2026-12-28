@@ -131,3 +131,23 @@ test("shortcut names", () => {
   assert.equal(new Set(combos).size, combos.length);
   assert.deepEqual(Object.keys(GBB.DEFAULTS.keys).sort(), GBB.ACTIONS.map((a) => a[0]).sort());
 });
+
+test("Firefox goes by the typed letter, Chrome by the physical key", () => {
+  const azertyA = { code: "KeyQ", keyCode: 65, altKey: true };
+  assert.equal(GBB.keyFromEvent(azertyA), "Alt+KeyQ");
+  GBB.firefox = true;
+  try {
+    assert.equal(GBB.keyFromEvent(azertyA), "Alt+KeyA");
+    assert.equal(GBB.keyFromEvent({ code: "Equal", keyCode: 61, altKey: true }), "Alt+Equal");
+    assert.equal(GBB.keyFromEvent({ code: "AltLeft", keyCode: 18, altKey: true }), "");
+  } finally { GBB.firefox = false; }
+});
+
+test("Firefox manifest: background as scripts, nothing Chrome-only", async () => {
+  const { firefoxManifest } = await import("../scripts/firefox.mjs");
+  const m = firefoxManifest(require("../manifest.json"));
+  assert.ok(m.background.scripts.every((f) => require("node:fs").existsSync(f)));
+  assert.equal(m.background.service_worker, undefined);
+  assert.equal(m.minimum_chrome_version, undefined);
+  assert.deepEqual(m.browser_specific_settings.gecko.data_collection_permissions.required, ["none"]);
+});
