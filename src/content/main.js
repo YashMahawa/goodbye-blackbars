@@ -47,6 +47,7 @@
       this.stage = new GBB.Stage(video);
       this.stage.onSiteChange = () => { cancelAnimationFrame(this.raf); this.raf = requestAnimationFrame(() => this.render()); };
       this.auto = new GBB.AutoCrop();
+      this.subs = new GBB.SubtitleWatch();
       this.kind = "none"; // none | auto | crop | shape | manual
       this.view = null;
       this.crop = null;
@@ -81,6 +82,7 @@
       this.blind = false;
       this.awake = performance.now() + 1500;
       this.auto.reset(false);
+      this.subs.reset();
       if (this.kind === "auto") this.set("none", null);
       clearTimeout(this.settle);
       // Sites often update the address just after swapping the video.
@@ -89,7 +91,7 @@
         this.key = key;
         if (!moved) return;
         this.auto.reset();
-        this.paused = this.told = false;
+        this.paused = this.told = this.toldSubs = false;
         if (!settings.keepZoom && this.kind !== "auto") { remembered = null; this.set("none", null); }
       }, 600);
       this.render();
@@ -116,10 +118,11 @@
       if (this.kind === "none") view = null;
       else if (this.kind === "manual") view = GBB.clampView(view, g.aspect, g.playerAspect, g.minZoom);
       else {
-        view = GBB.cropView(this.crop, g.aspect, g.playerAspect, {
-          fill: settings.fill, limit: this.kind === "auto" ? settings.limit : Infinity,
+        const keep = this.hasSubs() && settings.subtitles !== "ignore" ? this.subs.keep : null;
+        view = keep && settings.subtitles === "stop" ? null : GBB.cropView(this.crop, g.aspect, g.playerAspect, {
+          fill: settings.fill, limit: this.kind === "auto" ? settings.limit : Infinity, keep,
         });
-        if (view && g.minZoom > 1) {
+        if (view && !view.sx && g.minZoom > 1) {
           view = view.z <= g.minZoom * 1.008 ? null : view;
         }
       }
@@ -153,7 +156,8 @@
       return {
         auto: settings.auto && !this.paused, paused: settings.auto && this.paused, kind: this.kind, shape: this.shape,
         changed: !!this.view, z: view.z, fx: view.fx, fy: view.fy,
-        see: g ? GBB.visible(view.z, g.aspect, g.playerAspect) : { w: 1, h: 1 },
+        sx: view.sx, subtitles: this.hasSubs(),
+        see: g ? GBB.visible(view.z, g.aspect, g.playerAspect, view.sx) : { w: 1, h: 1 },
         crop: this.crop || this.auto.crop, aspect: g?.aspect || 16 / 9, playerAspect: g?.playerAspect || 16 / 9,
         minZoom: g?.minZoom || 1, access: this.access, fullscreen: !!g?.fullscreen, following: this.autoAllowed(),
       };
@@ -168,18 +172,43 @@
       return !settings.fullscreenOnly && g.player.w >= 400 && !(this.video.muted && this.video.loop);
     }
 
+    // Subtitles sit in the bar that the current crop hides.
+    hasSubs() { return !!this.subs.keep && !!this.crop?.b && this.subs.keep.bottom > 1 - this.crop.b; }
+
+    // A crop you asked for is not changed, except to make room for subtitles.
+    watchesSubs() {
+      return enabled() && !!this.g && ["crop", "shape"].includes(this.kind) && !!this.crop?.b && this.access === "ok" && settings.subtitles !== "ignore";
+    }
+
+    lookForText(planes, bar) {
+      const text = planes[2] ? GBB.findText(planes[2]) : null;
+      if (this.subs.feed(text, bar, performance.now())) {
+        const had = this.view;
+        this.render(settings.smooth);
+        if (this.hasSubs() && had && settings.subtitles !== "ignore" && !this.toldSubs) {
+          this.toldSubs = true;
+          say(this, settings.subtitles === "stop" ? "Subtitles detected. Not cropping" : "Subtitles detected. Keeping them in view");
+        }
+      }
+      return text;
+    }
+
     // One step of live auto-crop.
     async step() {
       if (!this.g) this.render();
       if (!this.autoAllowed()) {
         if (this.kind === "auto") { this.auto.reset(false); this.set("none", null); }
+        if (!this.watchesSubs() || this.video.paused) return;
+        const { b } = this.crop, s = await GBB.sample(this.video, b);
+        if (s.state === "ok" && this.watchesSubs() && this.crop.b === b) this.lookForText(s.planes, b);
         return;
       }
       const now = performance.now();
       if (this.video.paused && now > this.awake) return;
       if (this.access !== "ok") return this.stepFromTab(now);
       const source = this.video.currentSrc;
-      const s = await GBB.sample(this.video);
+      const bar = this.auto.crop?.b || 0;
+      const s = await GBB.sample(this.video, bar);
       // Things may have changed while the frame was being read.
       if (source !== this.video.currentSrc || !this.autoAllowed()) return;
       if (s.state === "locked") { this.access = "locked"; return; }
@@ -189,8 +218,12 @@
         return;
       }
       this.empty = 0;
-      const found = GBB.detect(...s.planes);
-      const hides = !!this.auto.crop && GBB.hidesPicture(...s.planes, this.auto.crop);
+      const [rows, cols] = s.planes;
+      const found = GBB.detect(rows, cols);
+      const text = this.lookForText(s.planes, bar);
+      // Subtitles are no reason to open up, or to think that the bar got thinner.
+      const hides = !!this.auto.crop && GBB.hidesPicture(rows, cols, text ? { ...this.auto.crop, b: 0 } : this.auto.crop);
+      if (text && !hides) return;
       if (this.auto.feed(found, hides, now)) this.follow();
     }
 
@@ -287,10 +320,20 @@
       this.set("auto", found.crop);
       if (!this.autoAllowed() || !this.view || !found.even) this.set("crop", found.crop);
       if (this.view) return say(this, "Black bars cropped");
+      if (this.hasSubs() && settings.subtitles === "stop") return say(this, "Subtitles detected. Not cropping");
       this.set("none", null);
       say(this, found.state === "bars" && settings.fill === "whole"
         ? "The whole picture already fits. To crop these bars, choose “Fill the screen” in settings"
         : "No black bars found");
+    }
+
+    // Fill, whole or stretch, picked in the popup.
+    pickFill(value) {
+      settings.fill = value;
+      chrome.storage.sync.set({ fill: value });
+      this.render(settings.smooth);
+      say(this, { fill: "Fill the screen", whole: "Keep whole picture", stretch: "Stretch to fill" }[value]);
+      if (value === "stretch" && !this.view && !this.autoAllowed()) this.cropNow();
     }
 
     base() { return this.view || (this.g ? this.stage.nativeView(this.g) : { z: 1, fx: 0.5, fy: 0.5 }); }
@@ -312,7 +355,7 @@
       const g = this.g;
       if (!g || !this.view) return;
       const v = this.view;
-      this.set("manual", GBB.clampView({ z: v.z, fx: v.fx + dx, fy: v.fy + dy }, g.aspect, g.playerAspect, g.minZoom), animate);
+      this.set("manual", GBB.clampView({ ...v, fx: v.fx + dx, fy: v.fy + dy }, g.aspect, g.playerAspect, g.minZoom), animate);
     }
 
     pickShape(id) {
@@ -360,6 +403,11 @@
         const i = GBB.SHAPES.findIndex((s) => s.id === c.shape);
         return c.pickShape(GBB.SHAPES[i + 1]?.id);
       }
+      case "fill": return c.pickFill(value);
+      case "subtitles":
+        settings.subtitles = value;
+        chrome.storage.sync.set({ subtitles: value });
+        return c.render(settings.smooth);
       case "zoomIn": return c.zoom(c.base().z * 1.05);
       case "zoomOut": return c.zoom(c.base().z / 1.05);
       case "zoomTo": return c.zoom(value, 0, 0, false);
@@ -414,7 +462,7 @@
         await main.step().catch(() => {});
         // Slow down a little on computers where reading a frame takes long.
         const cost = main.access === "ok" ? performance.now() - t : 0;
-        if (main.autoAllowed() && (!main.video.paused || performance.now() < main.awake)) {
+        if ((main.autoAllowed() || main.watchesSubs()) && (!main.video.paused || performance.now() < main.awake)) {
           pause = GBB.clamp(cost * 12, 120, 300);
         }
       }

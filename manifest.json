@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Goodbye Blackbars: Crop and Zoom Any Video",
   "short_name": "Goodbye Blackbars",
-  "version": "1.1.1",
+  "version": "1.2.0",
   "description": "Remove black bars from any video. One-click crop, live auto-crop and free zoom on every site. Free and open source.",
   "minimum_chrome_version": "116",
   "homepage_url": "https://github.com/YashMahawa/goodbye-blackbars",

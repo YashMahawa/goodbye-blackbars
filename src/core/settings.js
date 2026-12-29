@@ -7,7 +7,8 @@
   GBB.DEFAULTS = {
     auto: true,            // live auto-crop
     fullscreenOnly: false, // auto-crop only in fullscreen
-    fill: "fill",          // "fill" the screen, or keep the "whole" picture
+    fill: "fill",          // "fill" the screen, keep the "whole" picture, or "stretch" it
+    subtitles: "keep",     // subtitles in a black bar: "keep" in view, "stop" cropping, "ignore"
     limit: 1.75,           // the most auto-crop may zoom in
     button: "fullscreen",  // on-video buttons: "fullscreen" | "always" | "never"
     toasts: true,          // short messages on the video

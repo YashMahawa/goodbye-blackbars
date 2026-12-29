@@ -195,3 +195,52 @@ test("bars that open slowly are followed, a single odd reading is not", () => {
   feed(0.1); near(auto.crop.t, 0.17); feed(0.17); feed(0.1); near(auto.crop.t, 0.17); feed(0.17);
   for (let b = 0.16; b > 0.03; b -= 0.012) { feed(b); assert.ok(auto.crop.t - b < 0.026, `${auto.crop.t} hides too much at ${b}`); }
 });
+
+test("stretch fills the screen and shows the whole picture", () => {
+  const a = 16 / 9;
+  const v = GBB.cropView(GBB.shapeCrop(2.39, a), a, a, { fill: "stretch" });
+  near(v.z, 1.35, 0.01); near(v.z * v.sx, 1, 0.01);
+  near(GBB.visible(v.z, a, a, v.sx).w, 1, 0.01);
+  const wide = GBB.cropView(null, a, 21 / 9, { fill: "stretch" });
+  near(wide.z, 1, 0.001); near(wide.sx, 21 / 16, 0.01);
+  assert.equal(GBB.cropView(null, a, a, { fill: "stretch" }), null);
+  // Vertical video: far too much, so it is left alone.
+  assert.equal(GBB.cropView(null, 9 / 16, a, { fill: "stretch", limit: 1.75 }), null);
+  assert.equal(GBB.zoomAt(v, 2, 0, 0, a, a).sx, v.sx);
+});
+
+const bar = (fn) => plane(480, 48, fn);
+const line = (y0, y1, x0, x1) => (x, y) => (y > y0 && y < y1 && x > x0 && x < x1 && Math.floor(x * 480) % 4 < 2 ? 235 : 2 + noise(5));
+test("finds subtitles in the bar, not logos, shapes or picture", () => {
+  const text = GBB.findText(bar(line(0.3, 0.6, 0.3, 0.7)));
+  near(text.t, 0.3, 0.03); near(text.b, 0.6, 0.03); near(text.l, 0.3, 0.01); near(text.r, 0.7, 0.01);
+  assert.equal(GBB.findText(bar(() => noise(8))), null);
+  assert.equal(GBB.findText(bar(line(0.3, 0.6, 0.85, 0.97))), null, "logo in the corner");
+  assert.equal(GBB.findText(bar((x, y) => (Math.abs(x - 0.5) < 0.1 && y > 0.3 && y < 0.7 ? 230 : 3))), null, "solid shape");
+  assert.equal(GBB.findText(bar(picture)), null, "picture");
+});
+test("subtitle room: needs steady text, survives pauses, ends in time", () => {
+  const w = new GBB.SubtitleWatch(), text = { l: 0.3, r: 0.7, t: 0.3, b: 0.6 };
+  assert.equal(w.feed(text, 0.13, 0), false); assert.equal(w.feed(text, 0.13, 200), false); assert.equal(w.feed(text, 0.13, 400), true);
+  near(w.keep.bottom, 0.948, 0.001); near(w.keep.half, 0.2);
+  assert.equal(w.feed(null, 0.13, 50000), false); assert.ok(w.keep);
+  assert.equal(w.feed(null, 0.13, 61000), true); assert.equal(w.keep, null);
+  for (let i = 0; i < 20; i++) assert.equal(w.feed({ ...text, t: 0.9 - i * 0.08, b: 1 - i * 0.08 }, 0.13, i * 200), false, "credits roll");
+});
+test("subtitles stay in view, the picture is still zoomed", () => {
+  const a = 16 / 9, crop = GBB.shapeCrop(2.39, a), keep = { bottom: 0.95, half: 0.3 };
+  const v = GBB.cropView(crop, a, a, { keep }), see = GBB.visible(v.z, a, a);
+  assert.ok(v.z > 1.15 && v.z < 1.3, `zoom ${v.z}`);
+  assert.ok(v.fy + see.h / 2 >= 0.95 && v.fy - see.h / 2 >= 0.12, "bottom kept, top bar gone");
+  const wide = GBB.cropView(crop, a, a, { keep: { bottom: 0.95, half: 0.45 } });
+  assert.ok(GBB.visible(wide.z, a, a).w >= 0.9 && wide.fy + GBB.visible(wide.z, a, a).h / 2 >= 0.95);
+});
+
+test("text that touches the picture does not make the bar look thinner", () => {
+  const base = inBars(0.13, 0, 0.13, 0);
+  const d = GBB.detect(...frame((x, y) => (y > 0.85 && y < 0.893 && x > 0.33 && x < 0.67 && Math.floor(x * 200) % 3 ? 235 : base(x, y))));
+  assert.ok(d.sure && d.even); near(d.crop.b, 0.13); near(d.crop.t, 0.13);
+  // Bars that really differ a little stay as they are.
+  const off = GBB.detect(...frame(inBars(0.13, 0, 0.11, 0)));
+  near(off.crop.t, 0.13); near(off.crop.b, 0.11);
+});

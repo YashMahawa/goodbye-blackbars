@@ -28,6 +28,18 @@ run("ui", [
     await p.click("#site-on"); await T.until("off for this site", async () => (await T.style(v)).all === "" || (await T.style(v)));
     assert.deepEqual((await T.stored("offSites")).offSites, ["localhost"]);
   }],
+  ["popup: stretch, and what to do with subtitles", async (T) => {
+    const v = await T.open("/subtitles"); await T.barsGone(v);
+    const p = await T.openPopup(v.url());
+    await p.waitForSelector("#controls:not([hidden])", { timeout: 4000 });
+    await v.bringToFront(); await sleep(4000); await p.bringToFront();
+    await p.waitForFunction(() => !document.querySelector("#subtitles").hidden, { timeout: 9000 });
+    const tall = await p.evaluate(() => document.body.getBoundingClientRect().height);
+    assert.ok(tall <= 600, `popup is ${tall}px tall`);
+    await p.click("[data-value=ignore]"); await T.until("saved", async () => (await T.stored("subtitles")).subtitles === "ignore");
+    await p.click("[data-value=stretch]"); await T.until("saved", async () => (await T.stored("fill")).fill === "stretch");
+    await T.until("stretched", async () => { const r = await v.evaluate(() => { const r = document.querySelector("video").getBoundingClientRect(); return [r.width, r.height]; }); return (Math.abs(r[0] - 800) < 9 && r[1] > 585) || r; });
+  }],
   ["popup explains when there is no video", async (T) => {
     const p = await T.openPopup((await T.open("/none")).url());
     await p.waitForFunction(() => /No video here yet/.test(document.body.innerText), { timeout: 4000 });

@@ -23,6 +23,8 @@ You can also take over at any time:
 - One-click crop. Press Alt+C or the button. Press again to see the original.
 - Zoom by any amount. Hold Alt and scroll over the video. Hold Alt and drag to move around.
 - Picture shapes. Pick 2.39:1, 2.20:1, 2:1, 1.85:1 or 4:3 for videos where the bars can't be detected.
+- Subtitles stay in view (experimental). If subtitles are part of the video and sit in the bottom bar, it crops only as far as the text.
+- Stretch. Fill the screen by changing the picture's proportions, if you prefer that. Off unless you pick it.
 - Buttons in fullscreen. They appear when you move the mouse.
 - Your own shortcuts. Change every key in settings.
 - Ultrawide mode. Removes the bars without cutting anything off the sides.
@@ -57,7 +59,7 @@ Source code: https://github.com/YashMahawa/goodbye-blackbars
 >
 > To test: the settings page opens after installing and plays a clip whose black bars come and go. The picture should fill the frame. Alt+C switches between cropped and original.
 >
-> Access to all sites is needed because videos can be on any site. tabs.captureVisibleTab is only used for playing videos whose pixels a page may not read (cross-origin or DRM). The picture is checked for black bars in memory and discarded. The extension makes no network requests.
+> Access to all sites is needed because videos can be on any site. tabs.captureVisibleTab is only used for videos whose pixels a page may not read (cross-origin or DRM), while they play or when the user presses crop. The picture is checked for black bars in memory and discarded. The extension makes no network requests. The one fetch() in background.js only decodes that picture's data: URL.
 >
 > The linter's warning about dom.openOrClosedShadowRoot is Chrome's version of element.openOrClosedShadowRoot. It is only called if it exists.
 

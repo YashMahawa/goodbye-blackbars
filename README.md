@@ -18,6 +18,8 @@ Goodbye Blackbars is a Chrome extension and Firefox add-on that crops the black 
 - **One-click crop.** Press <kbd>Alt</kbd>+<kbd>C</kbd> or the button. Press again to see the original.
 - **Zoom by any amount.** Hold <kbd>Alt</kbd> and scroll over the video, like in mpv. Hold <kbd>Alt</kbd> and drag to move around.
 - **Picture shapes.** Pick 2.39:1, 2.20:1, 2:1, 1.85:1 or 4:3 for videos where the bars can't be detected.
+- **Keeps subtitles in view (experimental).** If subtitles are part of the video and sit in the bottom bar, it crops only as far as the text and tells you so.
+- **Stretch.** Fill the screen by changing the picture's proportions, if you prefer that to losing the edges. It's off unless you pick it.
 - **Works in fullscreen.** Small buttons appear on the video when you move the mouse.
 - **Your own shortcuts.** Change every key in settings.
 - **Ultrawide mode.** "Keep whole picture" removes the bars without cutting anything off the sides.
@@ -36,7 +38,7 @@ The yellow frame in the popup shows the part of the video you see. Drag it to lo
 
 It isn't in the Chrome Web Store yet. Installing it by hand takes a minute:
 
-1. Download `goodbye-blackbars-chrome-1.1.1.zip` from the [latest release](https://github.com/YashMahawa/goodbye-blackbars/releases/latest) and unzip it into a folder you'll keep.
+1. Download `goodbye-blackbars-chrome-1.2.0.zip` from the [latest release](https://github.com/YashMahawa/goodbye-blackbars/releases/latest) and unzip it into a folder you'll keep.
 2. Open `chrome://extensions` and turn on **Developer mode** (top right).
 3. Click **Load unpacked** and choose the unzipped folder.
 4. Click the puzzle icon in the toolbar and pin **Goodbye Blackbars**.
@@ -47,7 +49,7 @@ Tabs that are already open work straight away. Needs Chrome 116 or newer. Edge, 
 
 It isn't on Firefox Add-ons yet. Firefox only keeps add-ons that Mozilla has signed, so until then you can try it for one session:
 
-1. Download `goodbye-blackbars-firefox-1.1.1.zip` from the [latest release](https://github.com/YashMahawa/goodbye-blackbars/releases/latest).
+1. Download `goodbye-blackbars-firefox-1.2.0.zip` from the [latest release](https://github.com/YashMahawa/goodbye-blackbars/releases/latest).
 2. Open `about:debugging#/runtime/this-firefox` and click **Load Temporary Add-on**.
 3. Choose the zip file. Firefox removes it again when you close the browser.
 
@@ -87,7 +89,7 @@ Install the extension and play the video. If it has black bars, they're cropped 
 
 ### Does cropping cut off part of the picture?
 
-Filling a 16:9 screen with a wider film means the far left and right edges go off screen, about a quarter of the width for a 2.39:1 film. If you'd rather see everything, choose **Keep whole picture** in settings. On an ultrawide monitor, that mode removes the bars and loses nothing.
+Filling a 16:9 screen with a wider film means the far left and right edges go off screen, about a quarter of the width for a 2.39:1 film. If you'd rather see everything, choose **Keep whole picture** in settings. On an ultrawide monitor, that mode removes the bars and loses nothing. **Stretch** also shows everything and leaves no bars, but people and things look too tall or too wide.
 
 ### Will it zoom in on vertical videos?
 
@@ -99,7 +101,15 @@ Auto-crop leaves them alone. Text and small logos aren't mistaken for a picture.
 
 ### What about subtitles?
 
-Subtitles from the site's own player usually stay where they are. Subtitles that are part of the picture and sit on a black bar get cropped with it. Press <kbd>Alt</kbd>+<kbd>C</kbd> to bring them back.
+Subtitles from the site's own player, like YouTube's captions, usually stay where they are.
+
+Some videos have subtitles in the picture itself, on the bottom black bar. Goodbye Blackbars looks for them, shows "Subtitles detected" and zooms in only as far as they stay readable. The top bar still goes. You can also choose **Don't crop** or **Ignore** in settings, or in the popup while such a video plays.
+
+This is experimental:
+
+- The first line may be cut for a moment before the picture makes room. After that the room stays, until there have been no subtitles for a minute.
+- Other text in the middle of the bar, such as a web address, counts as subtitles too.
+- It only looks at the bottom bar, and it can't look on sites that block reading the video, such as Netflix.
 
 ### Does it slow down the video?
 

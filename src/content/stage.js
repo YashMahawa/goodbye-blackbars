@@ -31,26 +31,26 @@
     measure() {
       const v = this.video, cs = getComputedStyle(v), r = v.getBoundingClientRect();
       if (!r.width || !r.height || !v.videoWidth) return null;
-      const s = cs.scale === "none" ? 1 : px(cs.scale);
+      const [sx, sy = sx] = cs.scale === "none" ? [1] : cs.scale.split(" ").map(px);
       const move = cs.translate === "none" ? [0, 0] : cs.translate.split(" ").map(px);
       const m = cs.transform === "none" ? new DOMMatrix() : new DOMMatrix(cs.transform);
       const [ox, oy] = cs.transformOrigin.split(" ").map(px);
       const lw = v.offsetWidth, lh = v.offsetHeight;
-      if (!s || !lw || !lh) return null;
+      if (!sx || !sy || !lw || !lh) return null;
 
       // Zoom applied by the page around the video (rare, usually 1).
       const siteW = Math.abs(m.a) * lw + Math.abs(m.c) * lh;
-      let k = r.width / (s * siteW);
+      let k = r.width / (sx * siteW);
       if (!(k > 0) || Math.abs(k - 1) < 0.004) k = 1;
 
       const tx = (move[0] || 0) * k, ty = (move[1] || 0) * k;
       const dx = lw / 2 - ox, dy = lh / 2 - oy;
       const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
       const o = {
-        x: cx - tx - s * k * (m.a * dx + m.c * dy + m.e),
-        y: cy - ty - s * k * (m.b * dx + m.d * dy + m.f),
+        x: cx - tx - sx * k * (m.a * dx + m.c * dy + m.e),
+        y: cy - ty - sy * k * (m.b * dx + m.d * dy + m.f),
       };
-      const base = { x: o.x + (r.left - o.x - tx) / s, y: o.y + (r.top - o.y - ty) / s, w: r.width / s, h: r.height / s };
+      const base = { x: o.x + (r.left - o.x - tx) / sx, y: o.y + (r.top - o.y - ty) / sy, w: r.width / sx, h: r.height / sy };
 
       const full = GBB.fullscreenElement();
       const native = v.controls || full === v; // the browser's own player
@@ -113,29 +113,30 @@
       if (!view || !g) return this.clear(animate);
       const css = {};
       if (g.box) {
-        const see = GBB.visible(view.z, g.aspect, g.playerAspect);
+        const see = GBB.visible(view.z, g.aspect, g.playerAspect, view.sx);
         const cut = (f, s) => {
           const a = GBB.clamp(f - s / 2, 0, 1), b = GBB.clamp(1 - f - s / 2, 0, 1);
           return [a * 100, b * 100];
         };
         const [l, r] = cut(view.fx, see.w), [t, b] = cut(view.fy, see.h);
         css["object-view-box"] = `inset(${[t, r, b, l].map((n) => n.toFixed(3) + "%").join(" ")})`;
-        css["object-fit"] = "contain";
+        css["object-fit"] = view.sx ? "fill" : "contain";
       } else {
-        const S = view.z * g.fit;
+        const Sy = view.z * g.fit, Sx = Sy * (view.sx || 1);
         const f = { x: g.frame.x + view.fx * g.frame.w, y: g.frame.y + view.fy * g.frame.h };
         const c = { x: g.player.x + g.player.w / 2, y: g.player.y + g.player.h / 2 };
-        const T = { x: c.x - g.o.x - S * (f.x - g.o.x), y: c.y - g.o.y - S * (f.y - g.o.y) };
+        const T = { x: c.x - g.o.x - Sx * (f.x - g.o.x), y: c.y - g.o.y - Sy * (f.y - g.o.y) };
         if (g.native) css["object-fit"] = "contain";
-        css.scale = S.toFixed(5);
+        css.scale = Sy.toFixed(5);
+        if (view.sx) css.scale = `${Sx.toFixed(5)} ${css.scale}`;
         css.translate = `${(T.x / g.k).toFixed(2)}px ${(T.y / g.k).toFixed(2)}px`;
         if (!g.fullscreen && g.flip) {
-          const back = (edge, o, t) => o + (edge - o - t) / S;
+          const back = (edge, o, t, S) => o + (edge - o - t) / S;
           const cut = [
-            back(g.player.y, g.o.y, T.y) - g.base.y,
-            g.base.x + g.base.w - back(g.player.x + g.player.w, g.o.x, T.x),
-            g.base.y + g.base.h - back(g.player.y + g.player.h, g.o.y, T.y),
-            back(g.player.x, g.o.x, T.x) - g.base.x,
+            back(g.player.y, g.o.y, T.y, Sy) - g.base.y,
+            g.base.x + g.base.w - back(g.player.x + g.player.w, g.o.x, T.x, Sx),
+            g.base.y + g.base.h - back(g.player.y + g.player.h, g.o.y, T.y, Sy),
+            back(g.player.x, g.o.x, T.x, Sx) - g.base.x,
           ];
           if (g.flip.x < 0) [cut[1], cut[3]] = [cut[3], cut[1]];
           if (g.flip.y < 0) [cut[0], cut[2]] = [cut[2], cut[0]];

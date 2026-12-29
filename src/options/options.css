@@ -20,6 +20,7 @@ h2 { font-size: 20px; font-weight: 650; margin-bottom: 8px; letter-spacing: -.01
 label.line { cursor: pointer; }
 .line b { display: block; font-weight: 600; }
 .line small { display: block; color: var(--dim); font-size: 13.5px; }
+.tag { font-style: normal; font-size: 12px; font-weight: 550; padding: 2px 8px; border-radius: 9px; background: var(--soft); color: var(--dim); margin-left: 4px; }
 .range { display: flex; align-items: center; gap: 12px; flex: none; width: 250px; }
 .range output { width: 48px; text-align: right; font-variant-numeric: tabular-nums; }
 .pick { display: flex; flex: none; background: var(--soft); border-radius: 20px; padding: 3px; }

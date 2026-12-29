@@ -1,6 +1,6 @@
 {
   "name": "goodbye-blackbars",
-  "version": "1.1.1",
+  "version": "1.2.0",
   "private": true,
   "description": "Browser extension that removes black bars from any video: one-click crop, live auto-crop and free zoom.",
   "license": "MIT",

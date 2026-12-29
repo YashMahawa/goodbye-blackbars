@@ -96,9 +96,16 @@
     for (const el of document.querySelectorAll("[data-key]")) showKeys(el, settings.keys[el.dataset.key]);
     $("limit").value = Math.round(settings.limit * 100);
     showLimit($("limit").value);
-    $("fill-note").textContent = settings.fill === "fill"
-      ? "No bars at all. The far edges of the picture may be cut off."
-      : "Never cuts the picture. Best on ultrawide screens.";
+    $("fill-note").textContent = {
+      fill: "No bars at all. The far edges of the picture may be cut off.",
+      whole: "Never cuts the picture. Best on ultrawide screens.",
+      stretch: "No bars and nothing cut off, but people and things look too tall or too wide.",
+    }[settings.fill];
+    $("subtitles-note").textContent = {
+      keep: "When text that is part of the video sits in the bottom bar, crop less so you can still read it.",
+      stop: "When text that is part of the video sits in the bottom bar, show the original.",
+      ignore: "Crop the bar, even if there is text in it.",
+    }[settings.subtitles];
     for (const [action, { set, clear, label }] of Object.entries(rows)) {
       const combo = settings.keys[action], active = recording === action;
       set.classList.toggle("wait", active);

@@ -25,6 +25,7 @@ const pages = (port, other) => ({
   "/pillarbox": page(FILL, `<div class=p>${V("pillarbox")}</div>`),
   "/full": page(FILL, `<div class=p>${V("full")}</div>`),
   "/shifting": page(FILL, `<div class=p>${V("shifting")}</div>`),
+  "/subtitles": page(FILL, `<div class=p>${V("subtitles")}</div>`),
   "/logo": page(FILL, `<div class=p>${V("logo")}</div>`),
   "/controls": page(FILL, `<div class=p>${V("letterbox", "muted autoplay controls")}</div>`),
   // centred with the site's own transform, in a player that hides overflow

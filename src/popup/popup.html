@@ -38,6 +38,18 @@
       <input type="checkbox" class="switch" id="auto">
     </label>
     <p id="notice" hidden></p>
+    <section id="subtitles" hidden>
+      <h2>Subtitles detected in the black bar</h2>
+      <div class="choices" role="group" aria-label="Subtitles in the black bar" data-action="subtitles">
+        <button data-value="keep">Keep in view</button><button data-value="stop">Don’t crop</button><button data-value="ignore">Ignore</button>
+      </div>
+    </section>
+    <section>
+      <h2>After cropping</h2>
+      <div class="choices" role="group" aria-label="After cropping" data-action="fill">
+        <button data-value="fill">Fill screen</button><button data-value="whole">Whole picture</button><button data-value="stretch" title="Fills the screen by changing the picture’s proportions">Stretch</button>
+      </div>
+    </section>
     <section>
       <h2>Picture shape</h2>
       <div id="shapes" role="group" aria-label="Picture shape"></div>

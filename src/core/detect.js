@@ -87,25 +87,27 @@
     const long = Math.max(a, b);
     if (long < MIN_BAR) return { a: 0, b: 0, raw, sure: true, even: true };
 
-    if (Math.abs(a - b) <= SAME && Math.min(a, b) >= MIN_BAR) {
-      return { a, b, raw, sure: strongA || strongB, clear: strongA && strongB, even: true };
-    }
+    const pair = Math.abs(a - b) <= SAME && Math.min(a, b) >= MIN_BAR;
+    const strong = { sure: strongA || strongB, clear: strongA && strongB };
 
     // One bar looks thinner. Something may be drawn on it: subtitles, a logo,
     // player buttons. Check whether the true edge mirrors the clean side.
     const cleanIsA = a > b;
     const clean = cleanIsA ? A : B;
-    if (cleanIsA ? strongA : strongB) {
+    if (!(pair && Math.abs(a - b) <= 0.008) && (cleanIsA ? strongA : strongB)) {
       const mirror = clean.depth, end = cleanIsA; // other side is the end when A is clean
       const lo = end ? L.n - mirror : 0, hi = end ? L.n : mirror;
       const inside = edgeStrength(L, mirror, end, clean.threshold, from, to);
       const outer = Math.max(0, mirror - 3);
       const outside = litShare(L, end ? L.n - 1 - outer : outer, clean.threshold, from, to);
       const cluttered = bandLit(L, lo, hi, clean.threshold, from, to);
-      if (inside >= 0.4 && outside < 0.3 && cluttered < 0.2) {
-        return { a: long, b: long, raw, sure: true, even: true };
+      // Next to a real pair the strip in question is thin. Text covers part of
+      // its width, picture nearly all of it.
+      if (inside >= 0.4 && outside < (pair ? 0.6 : 0.3) && cluttered < 0.2) {
+        return { a: long, b: long, raw, ...strong, sure: true, even: true };
       }
     }
+    if (pair) return { a, b, raw, ...strong, even: true };
     return { a: a < MIN_BAR ? 0 : a, b: b < MIN_BAR ? 0 : b, raw, sure: strongA && strongB, even: false };
   };
 
@@ -214,6 +216,60 @@
       this.crop = this.next.crop;
       this.next = null;
       if (!known) { this.known.push(this.crop); if (this.known.length > 6) this.known.shift(); }
+      return true;
+    }
+  };
+
+  // ---- subtitles that are part of the picture and sit in the bottom bar ----
+
+  // Looks for a line or two of text in a small copy of the bar. -> where it
+  // is, as shares of the bar's width and height, or null. Text is bright and
+  // thin on black, near the middle. Logos in a corner and solid shapes are not.
+  GBB.findText = ({ w, h, v }) => {
+    const BRIGHT = 110;
+    let dark = 0, lit = 0, top = -1, bottom = -1, runs = 0, rows = 0;
+    const columns = new Uint8Array(w);
+    for (let y = 0; y < h; y++) {
+      let on = false, inRow = 0, count = 0;
+      for (let x = 0; x < w; x++) {
+        const p = v[y * w + x];
+        if (p <= MAX_BLACK + NOISE) dark++;
+        if (p > BRIGHT) { inRow++; columns[x] = 1; if (!on) count++; on = true; } else on = false;
+      }
+      if (!inRow) continue;
+      if (inRow > w * 0.6) return null; // the picture itself
+      if (top < 0) top = y;
+      bottom = y;
+      lit += inRow; runs += count; rows++;
+    }
+    if (rows < 3 || dark < w * h * 0.5) return null;
+    const left = columns.indexOf(1), right = columns.lastIndexOf(1) + 1;
+    const wide = right - left, share = lit / (wide * rows);
+    if (wide < w * 0.03 || Math.abs((left + right) / 2 / w - 0.5) > 0.12) return null;
+    if (runs / rows < 2.5 || share > 0.7) return null;
+    return { l: left / w, r: right / w, t: top / h, b: (bottom + 1) / h };
+  };
+
+  // Remembers how much room the subtitles need. Rolling credits move, so text
+  // has to stand still for three looks. The room stays through pauses in the
+  // dialogue and only ever grows, so the picture does not jump with every line.
+  GBB.SubtitleWatch = class {
+    constructor(hold = 60000) { this.hold = hold; this.reset(); }
+    reset() { this.keep = null; this.last = null; this.hits = 0; this.seen = 0; }
+    // bar: height of the bottom bar. Returns true when this.keep changed.
+    feed(text, bar, now) {
+      const same = text && this.last && ["l", "r", "t", "b"].every((k) => Math.abs(text[k] - this.last[k]) < 0.05);
+      this.hits = !text ? 0 : same ? this.hits + 1 : 1;
+      this.last = text;
+      if (this.hits < 3) {
+        if (!this.keep || now - this.seen < this.hold) return false;
+        this.keep = null;
+        return true;
+      }
+      this.seen = now;
+      const bottom = 1 - bar + bar * text.b, half = Math.max(0.5 - text.l, text.r - 0.5);
+      if (this.keep && bottom <= this.keep.bottom + 0.004 && half <= this.keep.half + 0.01) return false;
+      this.keep = { bottom: Math.max(bottom, this.keep?.bottom || 0), half: Math.max(half, this.keep?.half || 0) };
       return true;
     }
   };

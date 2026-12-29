@@ -31,6 +31,15 @@
     $("shapes").append(b);
   }
 
+  for (const b of document.querySelectorAll(".choices button")) {
+    b.onclick = () => {
+      const { action } = b.parentNode.dataset;
+      settings[action] = b.dataset.value;
+      if (current) draw(current);
+      send(action, b.dataset.value);
+    };
+  }
+
   // ---- drawing ----
   function empty(title, text, allow = false) {
     $("allow").hidden = !allow;
@@ -76,6 +85,10 @@
       : s.access === "locked" ? "This site limits what extensions can see. Bars are found once per video, and can’t be followed from scene to scene." : "";
     $("notice").hidden = !notice;
     $("notice").textContent = notice;
+    $("subtitles").hidden = !s.subtitles;
+    for (const b of document.querySelectorAll(".choices button")) {
+      b.setAttribute("aria-pressed", String(settings[b.parentNode.dataset.action] === b.dataset.value));
+    }
     for (const b of $("shapes").children) {
       b.setAttribute("aria-pressed", String(b.dataset.id ? s.shape === b.dataset.id : !s.changed));
     }
@@ -147,14 +160,14 @@
   const local = (view) => {
     if (!current) return;
     const v = GBB.clampView(view, current.aspect, current.playerAspect, current.minZoom);
-    Object.assign(current, v, { see: GBB.visible(v.z, current.aspect, current.playerAspect) });
+    Object.assign(current, v, { see: GBB.visible(v.z, current.aspect, current.playerAspect, v.sx) });
     holdUntil = performance.now() + 350;
     drawWindow(current);
     return v;
   };
   $("zoom").oninput = (e) => {
     if (!current) return;
-    const v = local({ z: e.target.value / 100, fx: current.fx, fy: current.fy });
+    const v = local({ z: e.target.value / 100, fx: current.fx, fy: current.fy, sx: current.sx });
     send("zoomTo", v.z);
   };
 
@@ -164,7 +177,7 @@
     grab = { x: e.clientX, y: e.clientY };
     $("finder").setPointerCapture(e.pointerId);
   };
-  const move = (dx, dy) => { const v = local({ z: current.z, fx: current.fx + dx, fy: current.fy + dy }); send("lookAt", { fx: v.fx, fy: v.fy }); };
+  const move = (dx, dy) => { const v = local({ z: current.z, fx: current.fx + dx, fy: current.fy + dy, sx: current.sx }); send("lookAt", { fx: v.fx, fy: v.fy }); };
   $("finder").onpointermove = (e) => {
     if (!grab || !current) return;
     const f = $("frame").getBoundingClientRect();
@@ -175,7 +188,7 @@
   $("finder").addEventListener("wheel", (e) => {
     e.preventDefault();
     if (!current) return;
-    const v = local({ z: current.z * Math.exp(-GBB.clamp(e.deltaY, -200, 200) * 0.0011), fx: current.fx, fy: current.fy });
+    const v = local({ z: current.z * Math.exp(-GBB.clamp(e.deltaY, -200, 200) * 0.0011), fx: current.fx, fy: current.fy, sx: current.sx });
     send("zoomTo", v.z);
   }, { passive: false });
   $("finder").onkeydown = (e) => {
