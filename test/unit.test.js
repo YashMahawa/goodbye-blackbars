@@ -167,3 +167,31 @@ test("a small video in a black frame is cropped after a while", () => {
   for (let now = 0; now < 7000; now += 150) auto.feed(found, false, now);
   assert.ok(Math.abs(auto.crop.t - 0.12) < 0.01 && Math.abs(auto.crop.l - 0.12) < 0.01);
 });
+
+test("letterbox bars count when the sides of the shot are dark", () => {
+  const shot = inBars(0.18, 0, 0.175, 0, (x, y) => (x < 0.1 || x > 0.74 ? 3 + noise(5) : picture(x, y)));
+  const auto = new GBB.AutoCrop();
+  let at = null;
+  for (let now = 0; now < 4000 && at === null; now += 200) if (auto.feed(GBB.detect(...frame(shot)), false, now)) at = now;
+  assert.ok(at >= 1000 && at <= 1600, `cropped after ${at} ms`);
+  near(auto.crop.t, 0.18, 0.01); near(auto.crop.b, 0.175, 0.01);
+  assert.equal(auto.crop.l, 0); assert.equal(auto.crop.r, 0);
+});
+
+test("a lit band in a dark full-frame shot is not letterbox", () => {
+  const auto = new GBB.AutoCrop();
+  const room = (x, y) => (y > 0.3 && y < 0.72 && x > 0.1 && x < 0.8 ? picture(x, y) : 3 + noise(4));
+  for (let now = 0; now < 5000; now += 200) auto.feed(GBB.detect(...frame(room)), false, now);
+  assert.equal(auto.crop, null);
+});
+
+test("bars that open slowly are followed, a single odd reading is not", () => {
+  const auto = new GBB.AutoCrop();
+  const at = (b) => ({ state: "bars", sure: true, even: true, crop: { t: b, r: 0, b, l: 0 } });
+  let now = 0;
+  const feed = (b) => auto.feed(at(b), false, (now += 200));
+  for (let i = 0; i < 6; i++) feed(0.17);
+  near(auto.crop.t, 0.17);
+  feed(0.1); near(auto.crop.t, 0.17); feed(0.17); feed(0.1); near(auto.crop.t, 0.17); feed(0.17);
+  for (let b = 0.16; b > 0.03; b -= 0.012) { feed(b); assert.ok(auto.crop.t - b < 0.026, `${auto.crop.t} hides too much at ${b}`); }
+});

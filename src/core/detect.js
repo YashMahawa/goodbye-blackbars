@@ -12,6 +12,7 @@
   const MIN_BAR = 0.012;   // thinner bars are not worth a zoom
   const SAME = 0.025;      // top and bottom bars this close are a pair
   const MIN_PICTURE = 0.25;
+  const MAX_LETTERBOX = 0.2; // the bars of a 2.76:1 film, the widest there is, take 0.18
 
   GBB.toPlane = (image) => {
     const { data, width: w, height: h } = image;
@@ -87,7 +88,7 @@
     if (long < MIN_BAR) return { a: 0, b: 0, raw, sure: true, even: true };
 
     if (Math.abs(a - b) <= SAME && Math.min(a, b) >= MIN_BAR) {
-      return { a, b, raw, sure: strongA || strongB, even: true };
+      return { a, b, raw, sure: strongA || strongB, clear: strongA && strongB, even: true };
     }
 
     // One bar looks thinner. Something may be drawn on it: subtitles, a logo,
@@ -123,7 +124,13 @@
       return { state: "dark", sure: false, even: true, crop: none };
     }
     const bars = crop.t + crop.b + crop.l + crop.r > 0;
-    return { state: bars ? "bars" : "full", sure: V.sure && H.sure, even: V.even && H.even, crop };
+    const found = { state: bars ? "bars" : "full", sure: V.sure && H.sure, even: V.even && H.even, crop };
+    // Dark walls at the sides of a letterboxed shot look like uneven side bars.
+    // The bars above and below still count if both have a long straight edge.
+    if (V.clear && !(found.sure && found.even) && Math.max(V.a, V.b) <= MAX_LETTERBOX && 1 - crop.l - crop.r >= 0.5) {
+      found.letterbox = { t: V.a, r: 0, b: V.b, l: 0 };
+    }
+    return found;
   };
 
   // True when real picture (not just subtitles or a logo) shows up in an area
@@ -150,6 +157,8 @@
   // Black on all four sides: a small video in a black frame, or a studio logo
   // or title card in the middle of the screen. One frame cannot tell which.
   GBB.isBoxed = (c) => Math.min(c.t, c.r, c.b, c.l) > 0;
+  // No side bigger than before. `a` already differs from `b`, so one is smaller.
+  const smaller = (a, b) => ["t", "r", "b", "l"].every((k) => a[k] <= b[k] + 0.004);
   const tooSmall = (c) => 1 - c.t - c.b < 0.5 || 1 - c.l - c.r < 0.5;
 
   // Decides over time when to change the crop. Slow to crop in, fast to open up.
@@ -158,18 +167,22 @@
       this.minHits = limits.minHits || 4;
       this.minTime = limits.minTime ?? 450;
       this.boxedTime = limits.boxedTime ?? 6000; // logos are gone by then
+      this.letterboxTime = limits.letterboxTime ?? 1200; // sides unclear, so look a little longer
       this.known = [];
       this.reset();
     }
     reset(forget = true) {
       this.crop = null; // null: nothing learned yet
       this.next = null;
+      this.shrinking = 0; // readings in a row with smaller bars than the crop
       if (forget) this.known = [];
     }
     isKnown(crop) { return this.known.some((k) => GBB.sameCrop(k, crop)); }
     // Feed one detection. Returns true when this.crop changed.
     feed(found, hidesPicture, now) {
       const current = this.crop;
+      const partly = !(found.sure && found.even) && !!found.letterbox && found.state !== "dark" && !hidesPicture;
+      if (partly) found = { state: "bars", sure: true, even: true, crop: found.letterbox };
       const boxed = GBB.isBoxed(found.crop);
       const usable = found.sure && found.even && found.state !== "dark" && !(boxed && tooSmall(found.crop));
       if (current && hidesPicture) {
@@ -183,7 +196,12 @@
         if (this.next && now - this.next.last > 3000) this.next = null;
         return false;
       }
-      if (current && GBB.sameCrop(current, found.crop)) { this.next = null; return false; }
+      if (current && GBB.sameCrop(current, found.crop)) { this.next = null; this.shrinking = 0; return false; }
+      // Bars that slowly open never look the same twice. Follow them instead of
+      // waiting for them to settle, or the crop hides picture all the while.
+      if (current && !partly && smaller(found.crop, current)) {
+        if (++this.shrinking >= 2) { this.crop = found.crop; this.next = null; return true; }
+      } else this.shrinking = 0;
       if (!this.next || !GBB.sameCrop(this.next.crop, found.crop)) {
         this.next = { crop: found.crop, hits: 0, first: now, last: now };
       }
@@ -191,7 +209,7 @@
       this.next.last = now;
       const known = this.isKnown(found.crop);
       const enough = known ? this.next.hits >= 2
-        : this.next.hits >= this.minHits && now - this.next.first >= (boxed ? this.boxedTime : this.minTime);
+        : this.next.hits >= this.minHits && now - this.next.first >= (boxed ? this.boxedTime : partly ? this.letterboxTime : this.minTime);
       if (!enough) return false;
       this.crop = this.next.crop;
       this.next = null;
