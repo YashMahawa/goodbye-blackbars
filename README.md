@@ -1,6 +1,6 @@
 <p align="center"><img src="icons/128.png" width="96" height="96" alt="Goodbye Blackbars icon"></p>
-<h1 align="center">Goodbye Blackbars</h1>
-<p align="center"><b>Remove black bars from any video in Chrome and Firefox.</b><br>One-click crop, live auto-crop and free zoom, on YouTube and other video sites.<br>Free and open source. No account, no ads, no paid version.</p>
+<h1 align="center">Goodbye Blackbars: black bar remover for Chrome and Firefox</h1>
+<p align="center"><b>Remove black bars from YouTube and other videos, and fill your screen.</b><br>Live auto-crop, one-click crop, zoom and stretch, on normal and ultrawide monitors.<br>Free and open source. No account, no ads, no paid version.</p>
 <p align="center">
   <a href="https://github.com/YashMahawa/goodbye-blackbars/releases/latest"><b>Download</b></a> ·
   <a href="#install">Install</a> ·
@@ -10,9 +10,9 @@
 
 ![The same video side by side: with black bars, and filling the player with Goodbye Blackbars](docs/media/remove-black-bars-demo.webp)
 
-Goodbye Blackbars is a Chrome extension and Firefox add-on that crops the black bars out of videos so the picture fills your screen. It works on macOS, Windows and Linux, on 16:9, 16:10 and ultrawide 21:9 monitors.
+Goodbye Blackbars is a free Chrome extension and Firefox add-on that removes black bars from videos. It finds the bars while you watch and zooms in so the picture fills your screen. It works on macOS, Windows and Linux, on 16:9, 16:10 and ultrawide 21:9 monitors.
 
-## What it does
+## Features
 
 - **Auto-crop.** Finds black bars while the video plays and zooms in to fill the screen. When a film switches between full frame and letterbox (IMAX scenes, for example), the crop follows.
 - **One-click crop.** Press <kbd>Alt</kbd>+<kbd>C</kbd> or the button. Press again to see the original.
@@ -34,7 +34,7 @@ The yellow frame in the popup shows the part of the video you see. Drag it to lo
 
 ## Install
 
-### Chrome
+### Chrome, Edge, Brave and Opera
 
 It isn't in the Chrome Web Store yet. Installing it by hand takes a minute:
 
@@ -87,6 +87,18 @@ Any site that plays video in a normal HTML5 player, including players inside fra
 
 Install the extension and play the video. If it has black bars, they're cropped within about a second. To do it yourself, turn off auto-crop and press <kbd>Alt</kbd>+<kbd>C</kbd>.
 
+### How do I fill an ultrawide 21:9 monitor?
+
+Play the film in fullscreen. A 2.39:1 film inside a 16:9 video has bars on all four sides of a 21:9 screen, and auto-crop zooms in until they're gone. To be sure nothing is cut off, choose **Whole picture** in the popup.
+
+### Can it remove black bars on Netflix, Prime Video or Disney+?
+
+Zoom, stretch and picture shapes work there. Finding the bars by itself depends on your computer, because these services encrypt their video. See [Which sites work?](#which-sites-work)
+
+### How do I stretch a video to full screen?
+
+Click the extension's icon and choose **Stretch** under "After cropping". The picture fills the screen, but its proportions change.
+
 ### Does cropping cut off part of the picture?
 
 Filling a 16:9 screen with a wider film means the far left and right edges go off screen, about a quarter of the width for a 2.39:1 film. If you'd rather see everything, choose **Keep whole picture** in settings. On an ultrawide monitor, that mode removes the bars and loses nothing. **Stretch** also shows everything and leaves no bars, but people and things look too tall or too wide.
@@ -99,11 +111,11 @@ No. Auto-crop stops at 175% zoom, so vertical and square videos stay whole on a 
 
 Auto-crop leaves them alone. Text and small logos aren't mistaken for a picture. If something has black on all four sides, auto-crop waits six seconds before it zooms in, and by then a studio logo is gone. To crop a video like that right away, press <kbd>Alt</kbd>+<kbd>C</kbd>.
 
-### What about subtitles?
+### Will it cut off subtitles?
 
 Subtitles from the site's own player, like YouTube's captions, usually stay where they are.
 
-Some videos have subtitles in the picture itself, on the bottom black bar. Goodbye Blackbars looks for them, shows "Subtitles detected" and zooms in only as far as they stay readable. The top bar still goes. You can also choose **Don't crop** or **Ignore** in settings, or in the popup while such a video plays.
+Some videos have hardcoded (burned-in) subtitles on the bottom black bar. Goodbye Blackbars looks for them, shows "Subtitles detected" and zooms in only as far as they stay readable. The top bar still goes. You can also choose **Don't crop** or **Ignore** in settings, or in the popup while such a video plays.
 
 This is experimental:
 
@@ -111,7 +123,7 @@ This is experimental:
 - Other text in the middle of the bar, such as a web address, counts as subtitles too.
 - It only looks at the bottom bar, and it can't look on sites that block reading the video, such as Netflix.
 
-### Does it slow down the video?
+### Does it slow the video down?
 
 It looks at a tiny copy of the picture a few times a second, and only while auto-crop is on. Measured on a laptop with Intel graphics, that takes about 2 ms of the page's time per look, even for 4K video.
 
